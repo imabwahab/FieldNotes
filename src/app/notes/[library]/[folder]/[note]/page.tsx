@@ -1,0 +1,159 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
+import { getConfig, sourceById } from "@/lib/config";
+import { getFolder, getNote, type NoteMeta } from "@/lib/notes";
+import { renderMarkdown } from "@/lib/markdown";
+import { accentVars } from "@/lib/accents";
+import { formatDate } from "@/lib/format";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SetupNotice } from "@/components/SetupNotice";
+import { NoteContent } from "@/components/NoteContent";
+import { Toc, TocInline } from "@/components/Toc";
+import { NoteProgress, MarkDoneButton } from "@/components/NoteProgress";
+
+type Params = { library: string; folder: string; note: string };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<Params>;
+}): Promise<Metadata> {
+  const cfg = getConfig();
+  if (!cfg.ok) return { title: "Setup" };
+  const { library, folder, note } = await params;
+  try {
+    const loaded = await getNote(library, folder, note);
+    if (loaded) return { title: loaded.meta.title, description: `${loaded.meta.folder} · note` };
+  } catch {
+    /* fall through to default */
+  }
+  return { title: "Note" };
+}
+
+export default async function NotePage({ params }: { params: Promise<Params> }) {
+  const cfg = getConfig();
+  if (!cfg.ok) return <SetupNotice missing={cfg.missing} />;
+
+  const { library, folder, note } = await params;
+  const loaded = await getNote(library, folder, note);
+  if (!loaded) notFound();
+
+  // Relative images/links resolve against the note's own source repo.
+  const source = sourceById(cfg.config, loaded.meta.library);
+  const rawBase = source
+    ? `https://raw.githubusercontent.com/${source.owner}/${source.repo}/${source.branch}`
+    : undefined;
+  const baseDir = loaded.meta.path.split("/").slice(0, -1).join("/");
+  const { html, headings } = await renderMarkdown(loaded.markdown, {
+    rawBase,
+    baseDir,
+    rootPath: source?.rootPath ?? "",
+    library: loaded.meta.library,
+  });
+
+  // Neighbours in learning order, for the prev/next footer. The folder's
+  // content fetches are shared with the folder page via the Next fetch cache.
+  const folderData = await getFolder(loaded.meta.library, loaded.meta.folder);
+  const siblings = folderData?.notes ?? [];
+  const index = siblings.findIndex((n) => n.slug === loaded.meta.slug);
+  const prev = index > 0 ? siblings[index - 1] : null;
+  const next = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : null;
+
+  const folderHref = `/notes/${encodeURIComponent(loaded.meta.library)}/${encodeURIComponent(
+    loaded.meta.folder,
+  )}`;
+  const date = formatDate(loaded.date);
+  const noteRef = {
+    library: loaded.meta.library,
+    folder: loaded.meta.folder,
+    slug: loaded.meta.slug,
+    title: loaded.meta.title,
+    minutes: loaded.meta.minutes,
+  };
+
+  return (
+    <>
+      <SiteHeader title={cfg.config.siteTitle} />
+      <main id="content" className="page page--note" style={accentVars(loaded.meta.folder)}>
+        <NoteProgress note={noteRef} />
+        <div className="note-layout">
+          <article className="note">
+            <div className="note__back">
+              <Link href={folderHref} className="back-link">
+                <LuArrowLeft size={16} aria-hidden /> {loaded.meta.folder}
+              </Link>
+            </div>
+
+            <header className="note__header">
+              <div className="note__meta">
+                <Link href={folderHref} className="note__topic">
+                  {loaded.meta.folder}
+                </Link>
+                {date ? (
+                  <>
+                    <span className="note__sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <time className="note__date">{date}</time>
+                  </>
+                ) : null}
+                <span className="note__minutes">{loaded.meta.minutes} min read</span>
+              </div>
+              <h1 className="note__title">{loaded.meta.title}</h1>
+            </header>
+
+            <TocInline headings={headings} />
+            <NoteContent html={html} />
+            <MarkDoneButton note={noteRef} />
+            <NoteFooterNav library={loaded.meta.library} folder={loaded.meta.folder} prev={prev} next={next} />
+          </article>
+
+          <Toc headings={headings} />
+        </div>
+      </main>
+    </>
+  );
+}
+
+/** Previous / next note within the topic, in learning order. */
+function NoteFooterNav({
+  library,
+  folder,
+  prev,
+  next,
+}: {
+  library: string;
+  folder: string;
+  prev: NoteMeta | null;
+  next: NoteMeta | null;
+}) {
+  if (!prev && !next) return null;
+  const href = (slug: string) =>
+    `/notes/${encodeURIComponent(library)}/${encodeURIComponent(folder)}/${encodeURIComponent(slug)}`;
+  return (
+    <nav className="note-nav" aria-label="More in this topic">
+      {prev ? (
+        <Link className="note-nav__card note-nav__card--prev" href={href(prev.slug)}>
+          <span className="note-nav__dir">
+            <LuArrowLeft size={14} aria-hidden /> Previous
+          </span>
+          <span className="note-nav__title">{prev.title}</span>
+        </Link>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+      {next ? (
+        <Link className="note-nav__card note-nav__card--next" href={href(next.slug)}>
+          <span className="note-nav__dir">
+            Next <LuArrowRight size={14} aria-hidden />
+          </span>
+          <span className="note-nav__title">{next.title}</span>
+        </Link>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+    </nav>
+  );
+}

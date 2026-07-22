@@ -1,0 +1,82 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { LuArrowLeft } from "react-icons/lu";
+import { getConfig } from "@/lib/config";
+import { getFolder, decodeParam } from "@/lib/notes";
+import { accentVars } from "@/lib/accents";
+import { formatDate } from "@/lib/format";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SetupNotice } from "@/components/SetupNotice";
+import { NoteReadState } from "@/components/progress-widgets";
+
+type Params = { library: string; folder: string };
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { folder } = await params;
+  return { title: decodeParam(folder) };
+}
+
+export default async function FolderPage({ params }: { params: Promise<Params> }) {
+  const cfg = getConfig();
+  if (!cfg.ok) return <SetupNotice missing={cfg.missing} />;
+
+  const { library, folder } = await params;
+  const data = await getFolder(library, folder);
+  if (!data) notFound();
+
+  // The library eyebrow only earns its place when there's more than one.
+  const showLibrary = cfg.config.sources.length > 1;
+
+  return (
+    <>
+      <SiteHeader title={cfg.config.siteTitle} width="wide" />
+      <main id="content" className="page page--folder" style={accentVars(data.name)}>
+        <div className="note__back">
+          <Link href="/" className="back-link">
+            <LuArrowLeft size={16} aria-hidden /> Archive
+          </Link>
+        </div>
+
+        <header className="folder-head">
+          <span className="folder-head__mark" aria-hidden="true">
+            {data.name.trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="folder-head__dot" aria-hidden="true" />
+          <div className="folder-head__titles">
+            {showLibrary ? <span className="folder-head__library">{data.libraryLabel}</span> : null}
+            <h1 className="folder-head__title">{data.name}</h1>
+          </div>
+          <span className="folder-head__count">
+            {data.notes.length} {data.notes.length === 1 ? "note" : "notes"}
+          </span>
+        </header>
+
+        <ul className="note-list">
+          {data.notes.map((note, i) => {
+            const date = formatDate(note.date);
+            return (
+              <li key={note.slug} className="note-list__item">
+                <Link
+                  className="note-link"
+                  href={`/notes/${encodeURIComponent(data.library)}/${encodeURIComponent(
+                    data.name,
+                  )}/${encodeURIComponent(note.slug)}`}
+                >
+                  <span className="note-link__index" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="note-link__title">{note.title}</span>
+                  <span className="note-link__date">
+                    {note.minutes} min{date ? ` · ${date}` : ""}
+                  </span>
+                  <NoteReadState library={data.library} folder={data.name} slug={note.slug} />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </main>
+    </>
+  );
+}
