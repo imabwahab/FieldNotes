@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { CommandPalette } from "@/components/CommandPalette";
+import { ProgressSync } from "@/components/ProgressSync";
 import { getConfig, defaultLibraryId } from "@/lib/config";
 import "./globals.css";
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </a>
           {children}
           <CommandPalette />
+          <ProgressSync />
         </ThemeProvider>
       </body>
     </html>

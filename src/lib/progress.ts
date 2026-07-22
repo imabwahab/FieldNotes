@@ -37,6 +37,31 @@ export function noteKey(library: string, folder: string, slug: string): string {
 }
 
 /**
+ * Merge two entries for the same note. Progress is forward-only, so `pct` takes
+ * the furthest either device reached; `done` follows the most recent explicit
+ * action (so un-marking on a newer device wins). Pure — safe on the server too.
+ */
+function mergeEntry(a: NoteProgressEntry, b: NoteProgressEntry): NoteProgressEntry {
+  const newer = a.updatedAt >= b.updatedAt ? a : b;
+  return {
+    ...newer,
+    pct: Math.max(a.pct, b.pct),
+    done: newer.done,
+    updatedAt: Math.max(a.updatedAt, b.updatedAt),
+  };
+}
+
+/** Union-merge two progress maps note-by-note. Used to reconcile local ⇄ remote. */
+export function mergeProgressMaps(a: ProgressMap, b: ProgressMap): ProgressMap {
+  const out: ProgressMap = { ...a };
+  for (const [key, entry] of Object.entries(b)) {
+    const existing = out[key];
+    out[key] = existing ? mergeEntry(existing, entry) : entry;
+  }
+  return out;
+}
+
+/**
  * The default library id, published by the root layout onto <html> so this
  * client-only module can migrate pre-library progress into the right library.
  */
@@ -97,13 +122,39 @@ export function getEntry(library: string, folder: string, slug: string): NotePro
   return readProgress()[noteKey(library, folder, slug)] ?? null;
 }
 
-function write(map: ProgressMap): void {
+/** Notified after a LOCAL mutation (not remote hydration), so sync can push. */
+let mutationListener: (() => void) | null = null;
+
+/** Register a callback fired after each local save; returns an unsubscribe. */
+export function onProgressMutation(cb: () => void): () => void {
+  mutationListener = cb;
+  return () => {
+    if (mutationListener === cb) mutationListener = null;
+  };
+}
+
+function persist(map: ProgressMap): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(map));
   } catch {
     /* storage full or unavailable — progress is a nicety, never an error */
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+/** A local mutation: persist, notify widgets, and let the sync layer push. */
+function write(map: ProgressMap): void {
+  persist(map);
+  mutationListener?.();
+}
+
+/**
+ * Apply a map fetched from the server: persist and notify widgets, but DON'T
+ * signal a mutation — remote hydration must not trigger another push (no loops).
+ */
+export function hydrateProgress(map: ProgressMap): void {
+  if (typeof window === "undefined") return;
+  persist(map);
 }
 
 /** The identity of a note, as the widgets know it. */
