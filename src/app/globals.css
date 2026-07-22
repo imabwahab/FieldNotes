@@ -1778,6 +1778,146 @@ html.dark .page::before {
 }
 
 /* ----------------------------------------------------------------------------
+   Login page — the branded password gate
+   -------------------------------------------------------------------------- */
+.auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem 6rem;
+  position: relative;
+  z-index: 0;
+}
+/* Reuse the ambient accent aura for a warm, centered focus. */
+.auth::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -60%);
+  width: min(40rem, 90vw);
+  height: 28rem;
+  background: radial-gradient(closest-side, var(--accent), transparent 70%);
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: -1;
+}
+html.dark .auth::before {
+  opacity: 0.14;
+}
+.auth__card {
+  width: 100%;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 2.25rem 2rem 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--card-highlight), var(--card-shadow);
+}
+.auth__logo {
+  filter: drop-shadow(0 2px 6px rgba(30, 27, 75, 0.28));
+  margin-bottom: 0.5rem;
+}
+.auth__title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.auth__lead {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 1.1rem;
+}
+.auth__form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.auth__input {
+  width: 100%;
+  height: 2.9rem;
+  padding: 0 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.auth__input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.auth__error {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: #e5484d;
+  text-align: left;
+}
+html.dark .auth__error {
+  color: #ff9592;
+}
+.auth__submit {
+  appearance: none;
+  height: 2.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s, opacity 0.15s;
+}
+.auth__submit:hover {
+  filter: brightness(1.06);
+}
+.auth__submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.auth__spin {
+  animation: palette-spin 0.9s linear infinite;
+}
+
+/* Sign-out — a quiet icon button matching the theme toggle. */
+.signout-btn {
+  appearance: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  box-shadow: var(--card-highlight);
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.signout-btn:hover {
+  color: var(--text);
+  border-color: var(--text-faint);
+  background: var(--surface-hover);
+}
+
+/* ----------------------------------------------------------------------------
    Small screens
    -------------------------------------------------------------------------- */
 @media (max-width: 34rem) {
