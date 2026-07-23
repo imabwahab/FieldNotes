@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
 import { getConfig, sourceById } from "@/lib/config";
-import { getFolder, getNote, type NoteMeta } from "@/lib/notes";
+import { getNote, getNoteNeighbors, type NoteLink } from "@/lib/notes";
 import { renderMarkdown } from "@/lib/markdown";
 import { accentVars } from "@/lib/accents";
 import { formatDate } from "@/lib/format";
@@ -46,20 +46,19 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
     ? `https://raw.githubusercontent.com/${source.owner}/${source.repo}/${source.branch}`
     : undefined;
   const baseDir = loaded.meta.path.split("/").slice(0, -1).join("/");
-  const { html, headings } = await renderMarkdown(loaded.markdown, {
-    rawBase,
-    baseDir,
-    rootPath: source?.rootPath ?? "",
-    library: loaded.meta.library,
-  });
 
-  // Neighbours in learning order, for the prev/next footer. The folder's
-  // content fetches are shared with the folder page via the Next fetch cache.
-  const folderData = await getFolder(loaded.meta.library, loaded.meta.folder);
-  const siblings = folderData?.notes ?? [];
-  const index = siblings.findIndex((n) => n.slug === loaded.meta.slug);
-  const prev = index > 0 ? siblings[index - 1] : null;
-  const next = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : null;
+  // Render the body and resolve the prev/next links in parallel. Neighbours
+  // fetch only the two adjacent notes' titles — never the whole folder — so
+  // opening a note stays fast even in a large topic.
+  const [{ html, headings }, { prev, next }] = await Promise.all([
+    renderMarkdown(loaded.markdown, {
+      rawBase,
+      baseDir,
+      rootPath: source?.rootPath ?? "",
+      library: loaded.meta.library,
+    }),
+    getNoteNeighbors(loaded.meta.library, loaded.meta.folder, loaded.meta.slug),
+  ]);
 
   const folderHref = `/notes/${encodeURIComponent(loaded.meta.library)}/${encodeURIComponent(
     loaded.meta.folder,
@@ -126,8 +125,8 @@ function NoteFooterNav({
 }: {
   library: string;
   folder: string;
-  prev: NoteMeta | null;
-  next: NoteMeta | null;
+  prev: NoteLink | null;
+  next: NoteLink | null;
 }) {
   if (!prev && !next) return null;
   const href = (slug: string) =>

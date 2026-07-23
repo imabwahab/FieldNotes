@@ -234,11 +234,15 @@ export function decodeParam(value: string): string {
   }
 }
 
-/** Fetch a note's content and resolve its title + date (frontmatter, else git). */
+/**
+ * Fetch a note's content and resolve its title + date. Used for folder listings
+ * (many notes at once), so it deliberately uses only the frontmatter date — the
+ * git-commit fallback is one extra API call per note and would turn a folder
+ * view into dozens of round-trips. The single note page still fills it in.
+ */
 async function buildNoteMeta(rn: RepoNote): Promise<NoteMeta> {
   const raw = await getFileRaw(rn.source, rn.path);
   const { title, date, minutes } = deriveMeta(rn.fileName, raw);
-  const resolvedDate = date ?? (await getLastCommitDate(rn.source, rn.path));
   return {
     library: rn.source.id,
     libraryLabel: rn.source.label,
@@ -247,7 +251,7 @@ async function buildNoteMeta(rn: RepoNote): Promise<NoteMeta> {
     slug: slugFor(rn.fileName),
     path: rn.path,
     title,
-    date: resolvedDate,
+    date,
     minutes,
   };
 }
@@ -301,7 +305,7 @@ export async function getFolder(library: string, folderName: string): Promise<Fo
   const name = decodeParam(folderName);
   const repoNotes = (await listRepoNotes()).filter((rn) => rn.source.id === lib && rn.folder === name);
   if (repoNotes.length === 0) return null;
-  const notes = await mapLimit(repoNotes, 8, buildNoteMeta);
+  const notes = await mapLimit(repoNotes, 16, buildNoteMeta);
   notes.sort(sortNotes);
   return {
     library: lib,
@@ -326,6 +330,45 @@ function compareFolderNames(a: string, b: string): number {
   if (a === ROOT_FOLDER && b !== ROOT_FOLDER) return -1;
   if (b === ROOT_FOLDER && a !== ROOT_FOLDER) return 1;
   return a.localeCompare(b, undefined, { sensitivity: "base" });
+}
+
+/** A minimal reference to a neighbouring note, for the prev/next footer. */
+export type NoteLink = { slug: string; title: string };
+
+/** Sibling notes in a folder, in learning order — from the tree, no content fetch. */
+async function orderedSiblings(library: string, folder: string): Promise<RepoNote[]> {
+  const lib = decodeParam(library);
+  const name = decodeParam(folder);
+  const siblings = (await listRepoNotes()).filter((rn) => rn.source.id === lib && rn.folder === name);
+  siblings.sort((a, b) => a.fileName.localeCompare(b.fileName, undefined, { numeric: true, sensitivity: "base" }));
+  return siblings;
+}
+
+/**
+ * Previous/next note in learning order, fetching ONLY the two adjacent notes'
+ * content (for their titles) — never the whole folder. This is what keeps
+ * opening a note cheap even inside a 30-note topic.
+ */
+export async function getNoteNeighbors(
+  library: string,
+  folder: string,
+  slug: string,
+): Promise<{ prev: NoteLink | null; next: NoteLink | null }> {
+  const siblings = await orderedSiblings(library, folder);
+  const noteSlug = decodeParam(slug);
+  const i = siblings.findIndex((rn) => slugFor(rn.fileName) === noteSlug);
+  if (i === -1) return { prev: null, next: null };
+
+  const link = async (rn: RepoNote | undefined): Promise<NoteLink | null> => {
+    if (!rn) return null;
+    const { title } = deriveMeta(rn.fileName, await getFileRaw(rn.source, rn.path));
+    return { slug: slugFor(rn.fileName), title };
+  };
+  const [prev, next] = await Promise.all([
+    link(i > 0 ? siblings[i - 1] : undefined),
+    link(i < siblings.length - 1 ? siblings[i + 1] : undefined),
+  ]);
+  return { prev, next };
 }
 
 /** Load a single note by library + folder + slug, ready to render. Null if absent. */
@@ -427,7 +470,7 @@ function extractHeadings(markdown: string): SearchHeading[] {
  */
 export async function getSearchIndex(): Promise<SearchEntry[]> {
   const repoNotes = await listRepoNotes();
-  const entries = await mapLimit(repoNotes, 8, async (rn): Promise<SearchEntry> => {
+  const entries = await mapLimit(repoNotes, 16, async (rn): Promise<SearchEntry> => {
     const raw = await getFileRaw(rn.source, rn.path);
     const { title, minutes, body } = deriveMeta(rn.fileName, raw);
     return {

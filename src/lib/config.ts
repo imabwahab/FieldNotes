@@ -156,7 +156,7 @@ export function getConfig(): ConfigResult {
   const sources = assignIds(parsed);
 
   const revalidateRaw = Number.parseInt(clean(process.env.REVALIDATE_SECONDS), 10);
-  const revalidateSeconds = Number.isFinite(revalidateRaw) && revalidateRaw >= 0 ? revalidateRaw : 60;
+  const revalidateSeconds = Number.isFinite(revalidateRaw) && revalidateRaw >= 0 ? revalidateRaw : 300;
 
   return {
     ok: true,
