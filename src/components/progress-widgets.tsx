@@ -202,6 +202,7 @@ function ContinueCard({ entry }: { entry: NoteProgressEntry }) {
       href={`/notes/${encodeURIComponent(entry.library)}/${encodeURIComponent(
         entry.folder,
       )}/${encodeURIComponent(entry.slug)}`}
+      prefetch={false}
     >
       {/* Same fill language as the topic cards: the card is the progress. */}
       <span className="card-fill" aria-hidden="true" style={{ height: `${Math.max(pct, 4)}%` }} />

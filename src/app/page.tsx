@@ -99,6 +99,9 @@ function FolderCard({ folder }: { folder: FolderSummary }) {
       className="folder-card"
       style={accentVars(folder.name)}
       href={`/notes/${encodeURIComponent(folder.library)}/${encodeURIComponent(folder.name)}`}
+      // Skip prefetch so opening a topic goes through the branded loading screen
+      // instead of being swapped in instantly.
+      prefetch={false}
     >
       {/* Giant ghost monogram, cropped by the card's corner. */}
       <span className="folder-card__mark" aria-hidden="true">

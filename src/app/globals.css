@@ -1768,6 +1768,82 @@ html.dark .page::before {
 }
 
 /* ----------------------------------------------------------------------------
+   Loading screen — branded, shown while a page renders (route loading.tsx)
+   -------------------------------------------------------------------------- */
+.loader {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1.1rem;
+  padding: 2rem 1.25rem;
+}
+.loader__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.loader__logo {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 4px 14px rgba(30, 27, 75, 0.28));
+  animation: loader-breathe 1.8s ease-in-out infinite;
+}
+.loader__glow {
+  position: absolute;
+  width: 12rem;
+  height: 12rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--accent), transparent 70%);
+  opacity: 0.16;
+  pointer-events: none;
+  animation: loader-pulse 1.8s ease-in-out infinite;
+}
+.loader__label {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  animation: loader-fade 1.8s ease-in-out infinite;
+}
+@keyframes loader-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.05);
+  }
+}
+@keyframes loader-pulse {
+  0%,
+  100% {
+    transform: scale(0.82);
+    opacity: 0.1;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.24;
+  }
+}
+@keyframes loader-fade {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader__logo,
+  .loader__glow,
+  .loader__label {
+    animation: none;
+  }
+}
+
+/* ----------------------------------------------------------------------------
    Login page — the branded password gate
    -------------------------------------------------------------------------- */
 .auth {

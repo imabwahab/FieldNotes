@@ -14,7 +14,7 @@ export default function NotFound() {
           <h1 className="notice__title">Not found</h1>
           <p className="notice__lead">This note isn&rsquo;t on the shelf — it may have been moved or renamed.</p>
           <p>
-            <Link href="/" className="back-link">
+            <Link href="/" className="back-link" prefetch={false}>
               <LuArrowLeft size={16} aria-hidden /> Back to the archive
             </Link>
           </p>

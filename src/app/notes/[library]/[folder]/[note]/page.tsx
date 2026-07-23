@@ -80,14 +80,14 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
         <div className="note-layout">
           <article className="note">
             <div className="note__back">
-              <Link href={folderHref} className="back-link">
+              <Link href={folderHref} className="back-link" prefetch={false}>
                 <LuArrowLeft size={16} aria-hidden /> {loaded.meta.folder}
               </Link>
             </div>
 
             <header className="note__header">
               <div className="note__meta">
-                <Link href={folderHref} className="note__topic">
+                <Link href={folderHref} className="note__topic" prefetch={false}>
                   {loaded.meta.folder}
                 </Link>
                 {date ? (
@@ -134,7 +134,7 @@ function NoteFooterNav({
   return (
     <nav className="note-nav" aria-label="More in this topic">
       {prev ? (
-        <Link className="note-nav__card note-nav__card--prev" href={href(prev.slug)}>
+        <Link className="note-nav__card note-nav__card--prev" href={href(prev.slug)} prefetch={false}>
           <span className="note-nav__dir">
             <LuArrowLeft size={14} aria-hidden /> Previous
           </span>
@@ -144,7 +144,7 @@ function NoteFooterNav({
         <span aria-hidden="true" />
       )}
       {next ? (
-        <Link className="note-nav__card note-nav__card--next" href={href(next.slug)}>
+        <Link className="note-nav__card note-nav__card--next" href={href(next.slug)} prefetch={false}>
           <span className="note-nav__dir">
             Next <LuArrowRight size={14} aria-hidden />
           </span>

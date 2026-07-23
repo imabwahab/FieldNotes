@@ -33,7 +33,7 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
       <SiteHeader title={cfg.config.siteTitle} width="wide" />
       <main id="content" className="page page--folder" style={accentVars(data.name)}>
         <div className="note__back">
-          <Link href="/" className="back-link">
+          <Link href="/" className="back-link" prefetch={false}>
             <LuArrowLeft size={16} aria-hidden /> Archive
           </Link>
         </div>
@@ -62,6 +62,7 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
                   href={`/notes/${encodeURIComponent(data.library)}/${encodeURIComponent(
                     data.name,
                   )}/${encodeURIComponent(note.slug)}`}
+                  prefetch={false}
                 >
                   <span className="note-link__index" aria-hidden="true">
                     {String(i + 1).padStart(2, "0")}

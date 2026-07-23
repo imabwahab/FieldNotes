@@ -18,7 +18,7 @@ export function SiteHeader({ title, width = "narrow" }: { title: string; width?:
   return (
     <header className="site-header">
       <div className={`site-header__inner ${width === "wide" ? "is-wide" : "is-narrow"}`}>
-        <Link href="/" className="site-header__brand" aria-label={`${title} — home`}>
+        <Link href="/" className="site-header__brand" aria-label={`${title} — home`} prefetch={false}>
           <Logo className="site-header__logo" size={26} />
           <span className="site-header__title">{title}</span>
         </Link>
