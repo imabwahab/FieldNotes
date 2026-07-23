@@ -817,10 +817,6 @@ a.note__topic:hover {
   text-transform: uppercase;
   color: var(--code-muted);
 }
-.copy-btn-mount {
-  display: inline-flex;
-  align-items: center;
-}
 .copy-btn {
   appearance: none;
   display: inline-flex;
@@ -887,14 +883,8 @@ a.note__topic:hover {
   width: 100%;
 }
 
-/* Always use Shiki's DARK theme colors (one-dark-pro) on the always-dark panel,
-   in both light and dark page themes. */
-.prose .shiki span {
-  color: var(--shiki-dark) !important;
-  font-style: var(--shiki-dark-font-style);
-  font-weight: var(--shiki-dark-font-weight);
-  text-decoration: var(--shiki-dark-text-decoration);
-}
+/* Shiki emits its one-dark-pro colors inline (single theme), so token colors
+   need no override here — only the panel background is forced to our own. */
 
 /* Safety net: a code block Shiki didn't process (no fence, exotic language)
    still gets the same framed panel instead of a bare browser <pre>. */

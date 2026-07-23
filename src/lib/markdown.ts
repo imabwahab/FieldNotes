@@ -231,8 +231,9 @@ function getProcessor(): Promise<Processor> {
           },
         })
         .use(rehypeShiki, {
-          themes: { light: "one-light", dark: "one-dark-pro" },
-          defaultColor: false,
+          // Single theme: the code panel is always dark, so rendering a second
+          // (light) theme only bloated the inline styles on code-heavy notes.
+          theme: "one-dark-pro",
           // Indented blocks and unknown fence languages (ASCII diagrams, plain
           // text) still get the framed code panel instead of a bare <pre>.
           defaultLanguage: "text",

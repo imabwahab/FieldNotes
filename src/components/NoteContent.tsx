@@ -1,16 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { LuCopy, LuCheck } from "react-icons/lu";
+import { useEffect, useRef } from "react";
 
 /**
  * Renders the pre-highlighted note HTML and progressively enhances it: every
- * code block gets a header bar with a language label and a copy button. Because
- * the code HTML is produced server-side (Shiki) and injected, the copy button
- * is a real React component mounted into each block via `createRoot` — so it
- * can use react-icons like the rest of the app.
+ * code block gets a header bar with a language label and a copy button.
+ *
+ * The enhancement is plain DOM with a single delegated click listener — no React
+ * root per code block. A long, code-heavy guide can have dozens of blocks, and
+ * mounting a React root for each was measurable main-thread work on every load.
  */
+
+// Lucide "copy" / "check", inlined so the buttons need no React.
+const COPY_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+const CHECK_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+function copyMarkup(copied: boolean): string {
+  return `${copied ? CHECK_ICON : COPY_ICON}<span>${copied ? "Copied" : "Copy"}</span>`;
+}
+
 export function NoteContent({ html }: { html: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -18,8 +28,8 @@ export function NoteContent({ html }: { html: string }) {
     const container = ref.current;
     if (!container) return;
 
-    const roots: Root[] = [];
     const built: Array<{ figure: HTMLElement; pre: HTMLElement }> = [];
+    const timers = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
 
     container.querySelectorAll<HTMLPreElement>("pre.code-block").forEach((pre) => {
       if (pre.dataset.enhanced === "true") return;
@@ -35,26 +45,50 @@ export function NoteContent({ html }: { html: string }) {
       const label = document.createElement("span");
       label.className = "code-lang";
       label.textContent = pre.dataset.lang ?? "";
-      header.appendChild(label);
 
-      const mount = document.createElement("span");
-      mount.className = "copy-btn-mount";
-      header.appendChild(mount);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy-btn";
+      button.setAttribute("aria-label", "Copy code to clipboard");
+      button.innerHTML = copyMarkup(false);
 
-      figure.appendChild(header);
-      figure.appendChild(pre);
-
-      const root = createRoot(mount);
-      root.render(<CopyButton target={pre} />);
-      roots.push(root);
+      header.append(label, button);
+      figure.append(header, pre);
       built.push({ figure, pre });
     });
 
+    // One listener for the whole article, rather than one per button.
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest<HTMLButtonElement>(".copy-btn");
+      if (!btn || !container.contains(btn)) return;
+      const pre = btn.closest(".code-figure")?.querySelector("pre");
+      const text = pre?.querySelector("code")?.textContent ?? pre?.textContent ?? "";
+      copyText(text).then(
+        () => {
+          btn.classList.add("is-copied");
+          btn.innerHTML = copyMarkup(true);
+          clearTimeout(timers.get(btn));
+          timers.set(
+            btn,
+            setTimeout(() => {
+              btn.classList.remove("is-copied");
+              btn.innerHTML = copyMarkup(false);
+            }, 1800),
+          );
+        },
+        () => {
+          /* clipboard unavailable — leave the button as-is */
+        },
+      );
+    };
+    container.addEventListener("click", onClick);
+
     return () => {
-      // Defer unmount so we never unmount during React's render phase.
-      roots.forEach((root) => setTimeout(() => root.unmount()));
+      container.removeEventListener("click", onClick);
+      timers.forEach((t) => clearTimeout(t));
       // Revert the DOM so a re-run (Strict Mode double-invoke, or a new note)
-      // rebuilds cleanly rather than leaving an empty, already-"enhanced" block.
+      // rebuilds cleanly rather than leaving an already-"enhanced" block.
       built.forEach(({ figure, pre }) => {
         delete pre.dataset.enhanced;
         figure.parentNode?.insertBefore(pre, figure);
@@ -64,37 +98,6 @@ export function NoteContent({ html }: { html: string }) {
   }, [html]);
 
   return <div ref={ref} className="prose" dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
-function CopyButton({ target }: { target: HTMLElement }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const onClick = async () => {
-    const text = target.querySelector("code")?.textContent ?? target.textContent ?? "";
-    try {
-      await copyText(text);
-      setCopied(true);
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => setCopied(false), 1800);
-    } catch {
-      /* clipboard unavailable — leave the button as-is */
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      className={`copy-btn${copied ? " is-copied" : ""}`}
-      aria-label="Copy code to clipboard"
-      onClick={onClick}
-    >
-      {copied ? <LuCheck size={15} aria-hidden /> : <LuCopy size={15} aria-hidden />}
-      <span>{copied ? "Copied" : "Copy"}</span>
-    </button>
-  );
 }
 
 async function copyText(text: string): Promise<void> {
