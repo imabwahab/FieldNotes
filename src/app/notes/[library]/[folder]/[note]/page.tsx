@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SetupNotice } from "@/components/SetupNotice";
 import { NoteContent } from "@/components/NoteContent";
+import { CopyNoteButton } from "@/components/CopyNoteButton";
 import { Toc, TocInline } from "@/components/Toc";
 import { NoteProgress, MarkDoneButton } from "@/components/NoteProgress";
 
@@ -63,6 +64,7 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
   const folderHref = `/notes/${encodeURIComponent(loaded.meta.library)}/${encodeURIComponent(
     loaded.meta.folder,
   )}`;
+  const noteHref = `${folderHref}/${encodeURIComponent(loaded.meta.slug)}`;
   const date = formatDate(loaded.date);
   const noteRef = {
     library: loaded.meta.library,
@@ -83,6 +85,7 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
               <Link href={folderHref} className="back-link" prefetch={false}>
                 <LuArrowLeft size={16} aria-hidden /> {loaded.meta.folder}
               </Link>
+              <CopyNoteButton href={`${noteHref}/raw`} />
             </div>
 
             <header className="note__header">

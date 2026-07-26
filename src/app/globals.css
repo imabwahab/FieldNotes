@@ -489,7 +489,64 @@ svg {
    Note page — header
    -------------------------------------------------------------------------- */
 .note__back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 2.25rem;
+}
+
+/* "Copy as Markdown" — the whole note's source, for pasting into an editor or
+   handing to an LLM. Sits opposite the back-link, quiet until hovered. */
+.md-copy {
+  appearance: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.34rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.md-copy:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-faint);
+}
+
+.md-copy:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.md-copy.is-copied {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+}
+
+/* Narrow screens keep the icon; the aria-label still names the action. */
+@media (max-width: 34rem) {
+  .md-copy__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .md-copy {
+    padding: 0.4rem;
+  }
 }
 .back-link {
   display: inline-flex;

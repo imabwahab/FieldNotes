@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { copyText } from "@/lib/clipboard";
 
 /**
  * Renders the pre-highlighted note HTML and progressively enhances it: every
@@ -98,20 +99,4 @@ export function NoteContent({ html }: { html: string }) {
   }, [html]);
 
   return <div ref={ref} className="prose" dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
-async function copyText(text: string): Promise<void> {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  // Fallback for non-secure contexts.
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand("copy");
-  document.body.removeChild(ta);
 }
