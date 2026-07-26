@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ProgressSync } from "@/components/ProgressSync";
@@ -14,11 +15,24 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
-// Code: a crisp, characterful monospace.
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
+// Code: a crisp, characterful monospace — self-hosted rather than pulled from
+// Google Fonts. Google ships JetBrains Mono subsetted to `latin`, whose
+// unicode-range stops at U+206F (plus a few strays). That drops box drawing
+// (U+2500–257F), block elements and most arrows — so every ─ │ ├ └ → in an
+// ASCII diagram fell out of the webfont mid-line and got painted by whatever
+// system monospace came next, at a different advance width. Result: diagrams
+// drawn with + - | stayed square, diagrams drawn with box characters sheared.
+// The upstream variable build carries the full set, so both render on-grid.
+const mono = localFont({
+  src: "../fonts/JetBrainsMono-Variable.woff2",
+  weight: "100 800",
+  style: "normal",
   display: "swap",
   variable: "--font-jetbrains",
+  // Metric-matching against Arial is meaningless for a monospace; let the real
+  // monospace stack cover the swap instead.
+  adjustFontFallback: false,
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
 });
 
 export function generateMetadata(): Metadata {
