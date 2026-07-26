@@ -3,11 +3,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LuArrowLeft } from "react-icons/lu";
 import { getConfig } from "@/lib/config";
-import { getFolder, decodeParam } from "@/lib/notes";
+import { getFolder, decodeParam, type Folder } from "@/lib/notes";
 import { accentVars } from "@/lib/accents";
 import { formatDate } from "@/lib/format";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SetupNotice } from "@/components/SetupNotice";
+import { LoadError } from "@/components/LoadError";
 import { NoteReadState } from "@/components/progress-widgets";
 
 type Params = { library: string; folder: string };
@@ -22,7 +23,15 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
   if (!cfg.ok) return <SetupNotice missing={cfg.missing} />;
 
   const { library, folder } = await params;
-  const data = await getFolder(library, folder);
+
+  // As on the note page: a reachable-but-unhappy GitHub has something useful to
+  // say, so say it. notFound() throws as well, hence it sits outside the try.
+  let data: Folder | null = null;
+  try {
+    data = await getFolder(library, folder);
+  } catch (e) {
+    return <LoadError title={cfg.config.siteTitle} error={e} />;
+  }
   if (!data) notFound();
 
   // The library eyebrow only earns its place when there's more than one.

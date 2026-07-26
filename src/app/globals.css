@@ -496,6 +496,21 @@ svg {
   margin-bottom: 2.25rem;
 }
 
+/* The error boundary can't use the site header (it's a client component, and
+   the header reads server-only env), so it carries the mark itself. */
+.error-brand {
+  display: inline-flex;
+  margin-bottom: 1.1rem;
+}
+
+.error-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-top: 1.6rem;
+}
+
 /* "Copy as Markdown" — the whole note's source, for pasting into an editor or
    handing to an LLM. Sits opposite the back-link, quiet until hovered. */
 .md-copy {

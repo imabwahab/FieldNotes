@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
 import { getConfig, sourceById } from "@/lib/config";
-import { getNote, getNoteNeighbors, type NoteLink } from "@/lib/notes";
+import { getNote, getNoteNeighbors, type LoadedNote, type NoteLink } from "@/lib/notes";
 import { renderMarkdown } from "@/lib/markdown";
 import { accentVars } from "@/lib/accents";
 import { formatDate } from "@/lib/format";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SetupNotice } from "@/components/SetupNotice";
+import { LoadError } from "@/components/LoadError";
 import { NoteContent } from "@/components/NoteContent";
 import { CopyNoteButton } from "@/components/CopyNoteButton";
 import { Toc, TocInline } from "@/components/Toc";
@@ -38,7 +39,16 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
   if (!cfg.ok) return <SetupNotice missing={cfg.missing} />;
 
   const { library, folder, note } = await params;
-  const loaded = await getNote(library, folder, note);
+
+  // GitHub being unreachable, rate limited, or holding a stale token are all
+  // expected states that carry a fixable message, so they're caught and shown
+  // in full chrome. notFound() throws too, so it stays outside the try.
+  let loaded: LoadedNote | null = null;
+  try {
+    loaded = await getNote(library, folder, note);
+  } catch (e) {
+    return <LoadError title={cfg.config.siteTitle} error={e} />;
+  }
   if (!loaded) notFound();
 
   // Relative images/links resolve against the note's own source repo.
@@ -58,7 +68,12 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
       rootPath: source?.rootPath ?? "",
       library: loaded.meta.library,
     }),
-    getNoteNeighbors(loaded.meta.library, loaded.meta.folder, loaded.meta.slug),
+    // Prev/next are decoration. A hiccup fetching two neighbouring titles
+    // shouldn't take down the note you're actually trying to read.
+    getNoteNeighbors(loaded.meta.library, loaded.meta.folder, loaded.meta.slug).catch(() => ({
+      prev: null,
+      next: null,
+    })),
   ]);
 
   const folderHref = `/notes/${encodeURIComponent(loaded.meta.library)}/${encodeURIComponent(
