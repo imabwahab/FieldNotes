@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A second push to the same branch makes the first run irrelevant.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # `npm ci` (not `npm install`) is the point of this job: it refuses to run
+      # when package.json and the lockfile disagree, which is exactly the failure
+      # that would otherwise surface for the first time in a deploy.
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      # No GitHub credentials here on purpose. Unconfigured, getConfig() reports
+      # its missing keys and the pages render the setup notice, so the build
+      # exercises every route without needing access to the notes repo.
+      - run: npm run build
