@@ -27,7 +27,7 @@ export function LoadError({ title, error }: { title: string; error: unknown }) {
           <p className="notice__lead">{message}</p>
           <p className="notice__foot">
             Check <code>GITHUB_REPOS</code> (or <code>GITHUB_OWNER</code> / <code>GITHUB_REPO</code>){" "}
-            and (for private repos) <code>GITHUB_TOKEN</code>.
+            and (for private repos) the <code>GITHUB_APP_*</code> credentials or <code>GITHUB_TOKEN</code>.
           </p>
           <p>
             <Link href="/" className="back-link" prefetch={false}>

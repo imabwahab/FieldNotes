@@ -22,9 +22,20 @@ export type Source = {
   rootPath: string;
 };
 
+/** GitHub App credentials: the preferred, non-expiring way to authenticate. */
+export type GitHubAppCredentials = {
+  appId: string;
+  installationId: string;
+  /** PEM private key, with real newlines. */
+  privateKey: string;
+};
+
 export type Config = {
   /** One or more repos to read, in declared order (the first is the default). */
   sources: Source[];
+  /** When set, used instead of `token`. */
+  app: GitHubAppCredentials | null;
+  /** Static personal access token; the fallback when no GitHub App is configured. */
   token: string | null;
   siteTitle: string;
   tagline: string | null;
@@ -113,6 +124,37 @@ function assignIds(parsed: ParsedSource[]): Source[] {
 }
 
 /**
+ * Normalize a PEM pasted into an env var. Dashboards and .env files variously
+ * keep real newlines, escape them as "\n", or leave stray wrapping quotes.
+ */
+function normalizePem(value: string): string {
+  return value
+    .replace(/^["']|["']$/g, "")
+    .replace(/\\r\\n|\\n/g, "\n")
+    .replace(/\r\n/g, "\n")
+    .trim();
+}
+
+/**
+ * Read the GitHub App credentials. All three are needed; a partial set is a
+ * configuration mistake worth reporting rather than silently falling back.
+ */
+function readAppCredentials(): { app: GitHubAppCredentials | null; missing: string[] } {
+  const appId = clean(process.env.GITHUB_APP_ID);
+  const installationId = clean(process.env.GITHUB_APP_INSTALLATION_ID);
+  const privateKey = normalizePem(clean(process.env.GITHUB_APP_PRIVATE_KEY));
+
+  const present = { GITHUB_APP_ID: appId, GITHUB_APP_INSTALLATION_ID: installationId, GITHUB_APP_PRIVATE_KEY: privateKey };
+  const missing = Object.entries(present)
+    .filter(([, v]) => !v)
+    .map(([k]) => k);
+
+  if (missing.length === 3) return { app: null, missing: [] };
+  if (missing.length > 0) return { app: null, missing };
+  return { app: { appId, installationId, privateKey }, missing: [] };
+}
+
+/**
  * Resolve configuration from the environment. Returns a discriminated result so
  * callers can render a friendly setup screen instead of throwing when the app
  * hasn't been pointed at a repo yet.
@@ -153,6 +195,14 @@ export function getConfig(): ConfigResult {
     };
   }
 
+  const { app, missing: appMissing } = readAppCredentials();
+  if (appMissing.length > 0) {
+    return {
+      ok: false,
+      missing: appMissing.map((k) => `${k} (the GitHub App needs all three GITHUB_APP_* values)`),
+    };
+  }
+
   const sources = assignIds(parsed);
 
   const revalidateRaw = Number.parseInt(clean(process.env.REVALIDATE_SECONDS), 10);
@@ -162,6 +212,7 @@ export function getConfig(): ConfigResult {
     ok: true,
     config: {
       sources,
+      app,
       token: clean(process.env.GITHUB_TOKEN) || null,
       siteTitle: clean(process.env.NEXT_PUBLIC_SITE_TITLE) || sources[0].repo || "Reader",
       tagline: clean(process.env.NEXT_PUBLIC_SITE_TAGLINE) || null,

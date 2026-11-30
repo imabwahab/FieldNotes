@@ -37,8 +37,13 @@ export function SetupNotice({ missing }: { missing: string[] }) {
             <code>{`GITHUB_OWNER=your-username
 GITHUB_REPO=my-notes
 GITHUB_BRANCH=main
-# Required for private repos, recommended for public ones:
-GITHUB_TOKEN=github_pat_...
+# Required for private repos, recommended for public ones.
+# A GitHub App (never needs rotating):
+GITHUB_APP_ID=1234567
+GITHUB_APP_INSTALLATION_ID=12345678
+GITHUB_APP_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----..."
+# ...or a personal access token:
+# GITHUB_TOKEN=github_pat_...
 
 # Or point at several repos at once (each becomes its own library):
 # GITHUB_REPOS="me/notes@main=Notes, me/dsa-prep@main=DSA Prep"`}</code>
