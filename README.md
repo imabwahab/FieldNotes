@@ -1,10 +1,11 @@
 # Fieldnotes
 
 A reading-first web app for the markdown notes you already keep in a GitHub repo —
-your **single learning stop**. It's a **read-only lens** over your repo: never an
-editor, never a content database. You keep writing `.md` files and committing them
-exactly as you do today; this app makes opening, rereading and *studying* them feel
-good.
+your **single learning stop**. Your repo stays the source of truth — this app is
+never a content database. You keep writing `.md` files and committing them exactly
+as you do today; this app makes opening, rereading and *studying* them feel good.
+When you're signed in, you can also upload, edit and delete notes from the browser,
+and each change lands in your repo as an ordinary commit.
 
 The design goal is singular: opening a note should feel like reading a well-made
 docs site — a crisp, modern product surface with a comfortable reading column, a
@@ -32,13 +33,16 @@ the page. (The site name and brand mark are yours to set — it ships as
   last-commit date on the reading page.
 - **Relative links between notes** (e.g. from a master index) are rewritten to
   in-app routes, so your notes navigate as one connected library.
+- **Images and other files** committed next to a note load through the app's own
+  GitHub credentials (`/api/files/…`), so they work in private repos too.
 
 ## The study layer
 
 Everything you'd want from "one place to learn":
 
-- **⌘K / Ctrl K search** across every note title, topic and section heading; heading
-  hits deep-link straight to the anchor. `/` opens it too.
+- **⌘K / Ctrl K search** across every note title, topic and section heading, plus
+  the full text of every note (matches show a snippet and jump to the section they
+  are in). `/` opens it too.
 - **Table of contents** on every note — a sticky rail with scroll-spy on wide
   screens, a collapsible "On this page" block on small ones.
 - **Reading progress**: a thin accent bar tracks your place, notes remember how far
@@ -79,7 +83,40 @@ SITE_PASSWORD=your-password
 
 A signed, HTTP-only session cookie (HMAC-keyed by the password) is checked in
 middleware; unauthenticated visitors are redirected to `/login`. Leave it unset for
-local development. Changing the password signs every device out.
+local development. Changing the password signs every device out. Add
+`SITE_USERNAME=you` to ask for a username as well. Failed sign-ins are slowed down
+to make guessing impractical.
+
+## Writing from the browser
+
+With `SITE_PASSWORD` set and the GitHub App given **Contents: Read and write**,
+signed-in visitors get:
+
+- **Upload notes** on the home page and on every topic: drop in `.md` files, pick a
+  topic or name a new one. A file that already exists is held back with a
+  **Replace** option rather than overwritten.
+- **Edit** on every note: a markdown editor with a live preview (Ctrl/⌘ + S saves).
+  If the note changed on GitHub after you opened it, the save is refused instead of
+  overwriting that change.
+- **Delete** on every note, after a confirmation.
+
+Each action is one commit (for example `Add Topic/note.md via Fieldnotes`) by the
+GitHub App, so everything stays in git history. Writes require a valid session and
+a same-origin request, and paths are built only from validated topic and file
+names. Without a password the site never offers to write.
+
+## Instant updates (optional)
+
+By default, new commits show up within `REVALIDATE_SECONDS`. To make a `git push`
+appear straight away, let GitHub tell the site:
+
+1. Pick a long random string and set it as `GITHUB_WEBHOOK_SECRET` (in Vercel too).
+2. In the GitHub App's settings, tick **Webhook → Active**, set the URL to
+   `https://<your-site>/api/github/webhook` and the secret to the same string.
+3. Under **Permissions & events → Subscribe to events**, tick **Push**.
+
+The route checks GitHub's signature on every call. Uploads and edits made in the
+app refresh the site on their own, webhook or not.
 
 ## Getting started
 
@@ -170,12 +207,13 @@ npm run dev        # start the dev server
 npm run build      # production build
 npm run start      # serve the production build
 npm run typecheck  # tsc --noEmit
+npm test           # vitest: paths, config, GitHub App auth, webhook, search
 ```
 
 ## What this app deliberately does not do
 
-Reading only — no editing, creating, or deleting notes. No content database, no user
-accounts (the optional gate is a single shared password), no MDX or embedded
-widgets, no comments. Plain markdown, rendered beautifully. Reading progress is a
+No content database: notes you upload or edit here are commits to your repo, not
+copies kept somewhere else. No user accounts (the optional gate is a single shared
+password), no MDX or embedded widgets, no comments. Plain markdown, rendered beautifully. Reading progress is a
 convenience layer, never the source of truth: if this app disappeared tomorrow, your
 notes would still just be markdown in git.

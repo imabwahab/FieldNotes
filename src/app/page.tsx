@@ -7,6 +7,8 @@ import { accentVars } from "@/lib/accents";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SetupNotice } from "@/components/SetupNotice";
 import { ContinueLearning, FolderProgress, LibraryStats } from "@/components/progress-widgets";
+import { UploadNotes } from "@/components/UploadNotes";
+import { writesEnabled } from "@/lib/write-auth";
 
 export default async function ArchivePage() {
   const cfg = getConfig();
@@ -39,6 +41,19 @@ export default async function ArchivePage() {
                 : "Your reading shelf.")}
           </p>
           <LibraryStats />
+          {writesEnabled(cfg.config) && !error ? (
+            <div className="archive-intro__actions">
+              <UploadNotes
+                // From the configured repos, so an empty repo can still get its first note.
+                libraries={cfg.config.sources.map((s) => ({
+                  id: s.id,
+                  label: s.label,
+                  folders: libraries.find((l) => l.id === s.id)?.folders.map((f) => f.name) ?? [],
+                }))}
+                defaultLibrary={cfg.config.sources[0].id}
+              />
+            </div>
+          ) : null}
         </div>
 
         {error ? (

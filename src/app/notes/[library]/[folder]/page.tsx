@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LuArrowLeft } from "react-icons/lu";
 import { getConfig } from "@/lib/config";
-import { getFolder, decodeParam, type Folder } from "@/lib/notes";
+import { getFolder, getLibraries, decodeParam, type Folder } from "@/lib/notes";
+import { writesEnabled } from "@/lib/write-auth";
+import { UploadNotes, type UploadLibrary } from "@/components/UploadNotes";
 import { accentVars } from "@/lib/accents";
 import { formatDate } from "@/lib/format";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -34,6 +36,16 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
   }
   if (!data) notFound();
 
+  // Topic list for the upload dialog. Same cached tree the page just used.
+  let uploadLibraries: UploadLibrary[] | null = null;
+  if (writesEnabled(cfg.config)) {
+    uploadLibraries = (await getLibraries().catch(() => [])).map((l) => ({
+      id: l.id,
+      label: l.label,
+      folders: l.folders.map((f) => f.name),
+    }));
+  }
+
   // The library eyebrow only earns its place when there's more than one.
   const showLibrary = cfg.config.sources.length > 1;
 
@@ -45,6 +57,9 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
           <Link href="/" className="back-link" prefetch={false}>
             <LuArrowLeft size={16} aria-hidden /> Archive
           </Link>
+          {uploadLibraries ? (
+            <UploadNotes libraries={uploadLibraries} defaultLibrary={data.library} defaultFolder={data.name} />
+          ) : null}
         </div>
 
         <header className="folder-head">

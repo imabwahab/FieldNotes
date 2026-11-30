@@ -13,9 +13,10 @@ import GithubSlugger from "github-slugger";
 import { getConfig, type Source } from "./config";
 import { getFileRaw, getLastCommitDate, getTree } from "./github";
 import { accentForFolder, type Accent } from "./accents";
+import { ROOT_FOLDER } from "./repo-paths";
+import { matchNote, queryTerms } from "./search-text";
 
-/** Topic that root-level notes (no folder) are grouped under. */
-export const ROOT_FOLDER = "General";
+export { ROOT_FOLDER };
 
 export type NoteMeta = {
   /** Source id this note belongs to (the "library"). */
@@ -490,4 +491,50 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
       a.slug.localeCompare(b.slug, undefined, { numeric: true }),
   );
   return entries;
+}
+
+/* ----------------------------------------------------------------------------
+   Full-text search — every word of every note, run on the server so the
+   browser never downloads the whole library.
+   -------------------------------------------------------------------------- */
+
+export type TextSearchResult = {
+  library: string;
+  folder: string;
+  slug: string;
+  title: string;
+  snippet: string;
+  /** Section the best match sits in, for a deep link; null if above the first heading. */
+  headingId: string | null;
+  hits: number;
+};
+
+/**
+ * Notes whose body contains every query term, best first. Reads the same
+ * cached file contents the pages use, so after the first load this is pure
+ * CPU over a few MB of text.
+ */
+export async function searchNoteText(query: string, limit = 8): Promise<TextSearchResult[]> {
+  const terms = queryTerms(query);
+  if (terms.length === 0 || terms.join("").length < 2) return [];
+  const repoNotes = await listRepoNotes();
+  const results = await mapLimit(repoNotes, 16, async (rn): Promise<TextSearchResult | null> => {
+    const raw = await getFileRaw(rn.source, rn.path);
+    const { title, body } = deriveMeta(rn.fileName, raw);
+    const match = matchNote(stripLeadingH1(body), terms);
+    if (!match) return null;
+    return {
+      library: rn.source.id,
+      folder: rn.folder,
+      slug: slugFor(rn.fileName),
+      title,
+      snippet: match.snippet,
+      headingId: match.headingId,
+      hits: match.hits,
+    };
+  });
+  return results
+    .filter((r): r is TextSearchResult => r !== null)
+    .sort((a, b) => b.hits - a.hits)
+    .slice(0, limit);
 }

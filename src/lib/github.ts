@@ -1,19 +1,21 @@
 /**
- * A thin, read-only GitHub API client.
+ * A thin GitHub API client.
  *
  * We deliberately use plain `fetch` (no Octokit) so the whole data layer stays
- * small. Responses are cached for a `revalidate` window so navigation is
- * instant while new commits still surface within a few minutes.
+ * small. Reads are cached for a `revalidate` window so navigation is instant
+ * while new commits still surface within a few minutes (or at once, when the
+ * push webhook is set up).
  *
  * The cache is `unstable_cache` keyed by URL rather than the fetch cache:
  * Next's fetch cache folds request headers into its key, and with a GitHub App
  * the Authorization header changes every hour (and differs per server
  * instance), which would make every instance miss the shared cache.
  *
- * Nothing here ever writes. The repo is the single source of truth.
+ * The write helpers at the bottom commit straight to the repo, which stays the
+ * single source of truth. Callers must check the writer first (see write-auth).
  */
 
-import { unstable_cache } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { getConfig, type Config, type Source } from "./config";
 import { GitHubAuthError, getAuthToken } from "./github-auth";
 
@@ -52,8 +54,16 @@ function requireConfig(): Config {
   return result.config;
 }
 
-/** Fetch a GitHub URL and return its body text, or throw a GitHubError. */
-async function fetchText(config: Config, url: string, accept: string): Promise<string> {
+/**
+ * An authenticated, uncached request to the GitHub API. Returns the response
+ * when it's OK, or one of `allow` (e.g. 404 when probing for a file);
+ * otherwise throws a GitHubError carrying GitHub's own explanation.
+ */
+async function ghRequest(
+  config: Config,
+  url: string,
+  init: { method?: string; accept?: string; body?: unknown; allow?: number[] } = {},
+): Promise<Response> {
   let token: string | null;
   try {
     token = await getAuthToken(config);
@@ -62,13 +72,17 @@ async function fetchText(config: Config, url: string, accept: string): Promise<s
     if (e instanceof GitHubAuthError) throw new GitHubError(e.message, e.status);
     throw e;
   }
+  const h = headers(token, init.accept ?? "application/vnd.github+json") as Record<string, string>;
+  if (init.body !== undefined) h["Content-Type"] = "application/json";
   const res = await fetch(url, {
-    headers: headers(token, accept),
-    // Caching happens one level up, in ghGet.
+    method: init.method ?? "GET",
+    headers: h,
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    // Reads are cached one level up, in ghGet; writes must never be.
     cache: "no-store",
   });
 
-  if (!res.ok) {
+  if (!res.ok && !init.allow?.includes(res.status)) {
     // Surface the two failure modes that actually matter for a personal tool:
     // rate limiting (fix: authenticate) and auth/not-found (fix: check access/repo).
     if (res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0") {
@@ -89,7 +103,12 @@ async function fetchText(config: Config, url: string, accept: string): Promise<s
     throw new GitHubError(`GitHub request failed (${res.status})${detail}`, res.status);
   }
 
-  return res.text();
+  return res;
+}
+
+/** Fetch a GitHub URL and return its body text, or throw a GitHubError. */
+async function fetchText(config: Config, url: string, accept: string): Promise<string> {
+  return (await ghRequest(config, url, { accept })).text();
 }
 
 /**
@@ -164,4 +183,118 @@ export async function getLastCommitDate(source: Source, path: string): Promise<s
   } catch {
     return null;
   }
+}
+
+/* ----------------------------------------------------------------------------
+   Uncached reads and writes. Writes need Contents: Read and write on the
+   GitHub App (or a token with that scope).
+   -------------------------------------------------------------------------- */
+
+function contentsUrl(source: Source, path: string): string {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  return `${API}/repos/${source.owner}/${source.repo}/contents/${encodedPath}`;
+}
+
+/**
+ * Any file in the repo as a raw response (images, PDFs…), for the file proxy.
+ * Returns null when the file doesn't exist. Not cached here: the proxy sets
+ * HTTP cache headers so the browser holds on to it instead.
+ */
+export async function getRepoFileResponse(source: Source, path: string): Promise<Response | null> {
+  const res = await ghRequest(requireConfig(), `${contentsUrl(source, path)}?ref=${encodeURIComponent(source.branch)}`, {
+    accept: "application/vnd.github.raw",
+    allow: [404],
+  });
+  return res.status === 404 ? null : res;
+}
+
+/** A file's current text and blob sha, fresh from GitHub. Null if it doesn't exist. */
+export async function getFileForEdit(
+  source: Source,
+  path: string,
+): Promise<{ content: string; sha: string } | null> {
+  const config = requireConfig();
+  const url = `${contentsUrl(source, path)}?ref=${encodeURIComponent(source.branch)}`;
+  const res = await ghRequest(config, url, { allow: [404] });
+  if (res.status === 404) return null;
+  const data = (await res.json()) as { type?: string; sha: string; encoding?: string; content?: string };
+  if (data.type && data.type !== "file") return null;
+  // GitHub inlines content as base64 up to 1 MB; past that, fetch it raw.
+  const content =
+    data.encoding === "base64" && typeof data.content === "string"
+      ? Buffer.from(data.content, "base64").toString("utf8")
+      : await (await ghRequest(config, url, { accept: "application/vnd.github.raw" })).text();
+  return { content, sha: data.sha };
+}
+
+export class GitHubConflictError extends GitHubError {
+  constructor(message: string) {
+    super(message, 409);
+    this.name = "GitHubConflictError";
+  }
+}
+
+function writeErrorFor(e: unknown): never {
+  // 409: the sha we sent is stale. 422 "sha wasn't supplied": the file exists.
+  if (e instanceof GitHubError && (e.status === 409 || (e.status === 422 && /sha/i.test(e.message)))) {
+    throw new GitHubConflictError("The note changed on GitHub since it was loaded.");
+  }
+  if (e instanceof GitHubError && (e.status === 403 || e.status === 404)) {
+    throw new GitHubError(
+      `${e.message}. Check that the GitHub App has Contents: Read and write and is installed on this repo.`,
+      e.status,
+    );
+  }
+  throw e;
+}
+
+/**
+ * Create or update a file with one commit. Pass the file's current `sha` to
+ * update it; GitHub rejects the write (GitHubConflictError) if the file has
+ * changed since, so nobody's edit is silently lost.
+ */
+export async function putFile(
+  source: Source,
+  path: string,
+  content: string,
+  message: string,
+  sha?: string,
+): Promise<{ sha: string }> {
+  try {
+    const res = await ghRequest(requireConfig(), contentsUrl(source, path), {
+      method: "PUT",
+      body: {
+        message,
+        content: Buffer.from(content, "utf8").toString("base64"),
+        branch: source.branch,
+        ...(sha ? { sha } : {}),
+      },
+    });
+    const data = (await res.json()) as { content?: { sha?: string } };
+    return { sha: data.content?.sha ?? "" };
+  } catch (e) {
+    writeErrorFor(e);
+  }
+}
+
+/** Delete a file with one commit. `sha` must be the file's current blob sha. */
+export async function deleteFile(source: Source, path: string, sha: string, message: string): Promise<void> {
+  try {
+    await ghRequest(requireConfig(), contentsUrl(source, path), {
+      method: "DELETE",
+      body: { message, sha, branch: source.branch },
+    });
+  } catch (e) {
+    writeErrorFor(e);
+  }
+}
+
+/**
+ * Drop every cached GitHub read and re-render every page, so a commit (from
+ * this app or a push) shows up on the next request instead of after the
+ * revalidate window.
+ */
+export function refreshGitHubCache(): void {
+  revalidateTag(GITHUB_CACHE_TAG);
+  revalidatePath("/", "layout");
 }

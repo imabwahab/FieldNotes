@@ -15,8 +15,14 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   if (!password) return NextResponse.next(); // gate disabled
 
   const { pathname, search } = req.nextUrl;
-  // The login page and its endpoints must be reachable while signed out.
-  if (pathname === "/login" || pathname === "/api/login" || pathname === "/api/logout") {
+  // The login page and its endpoints must be reachable while signed out. The
+  // GitHub webhook has no cookie; it authenticates by signature instead.
+  if (
+    pathname === "/login" ||
+    pathname === "/api/login" ||
+    pathname === "/api/logout" ||
+    pathname === "/api/github/webhook"
+  ) {
     return NextResponse.next();
   }
 

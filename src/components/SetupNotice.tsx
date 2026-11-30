@@ -50,7 +50,7 @@ GITHUB_APP_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----..."
           </pre>
           <p className="notice__foot">
             Then restart the dev server. See <code>.env.example</code> for every option. Your repos
-            stay the source of truth — this app never writes to them.
+            stay the source of truth — anything you upload or edit here is a commit to them.
           </p>
         </div>
       </main>
