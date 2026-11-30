@@ -2000,7 +2000,8 @@ html.dark .auth::before {
 }
 .auth__icon {
   position: absolute;
-  left: 0.85rem;
+  left: 0.9rem;
+  z-index: 1;
   color: var(--text-faint);
   pointer-events: none;
   transition: color 0.15s;
@@ -2008,11 +2009,12 @@ html.dark .auth::before {
 .auth__control:focus-within .auth__icon {
   color: var(--accent);
 }
-.auth__input--icon {
-  padding-left: 2.45rem;
+/* Doubled class: these must beat .auth__input's own padding, which is declared later. */
+.auth__input.auth__input--icon {
+  padding-left: 2.6rem;
 }
-.auth__input--toggle {
-  padding-right: 2.9rem;
+.auth__input.auth__input--toggle {
+  padding-right: 3rem;
 }
 .auth__input::placeholder {
   color: var(--text-faint);
