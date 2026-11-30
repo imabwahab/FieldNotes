@@ -28,6 +28,8 @@ jobs:
 
       - run: npm run typecheck
 
+      - run: npm test
+
       # No GitHub credentials here on purpose. Unconfigured, getConfig() reports
       # its missing keys and the pages render the setup notice, so the build
       # exercises every route without needing access to the notes repo.
