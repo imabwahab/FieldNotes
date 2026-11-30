@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LuSearch, LuFileText, LuHash, LuLoaderCircle } from "react-icons/lu";
-import type { SearchEntry } from "@/lib/notes";
+import { LuSearch, LuFileText, LuHash, LuLoaderCircle, LuTextSearch } from "react-icons/lu";
+import type { SearchEntry, TextSearchResult } from "@/lib/notes";
 import { loadSearchIndex } from "@/lib/search-index";
 import { readProgress } from "@/lib/progress";
 
@@ -11,15 +11,15 @@ import { readProgress } from "@/lib/progress";
 export const OPEN_SEARCH_EVENT = "reader:open-search";
 
 /**
- * The ⌘K search palette — the fastest way into 88 notes. Searches note titles,
- * topics and section headings (fetched once from /api/search-index and cached
- * for the session). With an empty query it offers the notes you touched most
+ * The ⌘K search palette — the fastest way into every note. Titles, topics and
+ * section headings match instantly (from /api/search-index, cached for the
+ * session); matches inside note text follow a moment later from /api/search. With an empty query it offers the notes you touched most
  * recently, so "get back to what I was learning" is two keystrokes.
  */
 
 type Result = {
   href: string;
-  kind: "note" | "heading" | "recent";
+  kind: "note" | "heading" | "recent" | "text";
   primary: string;
   secondary: string;
 };
@@ -97,6 +97,7 @@ export function CommandPalette() {
   const [sel, setSel] = useState(0);
   const [entries, setEntries] = useState<SearchEntry[] | null>(null);
   const [error, setError] = useState(false);
+  const [textHits, setTextHits] = useState<{ q: string; results: TextSearchResult[] } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -139,10 +140,45 @@ export function CommandPalette() {
     };
   }, [open]);
 
-  const results = useMemo(
-    () => (query.trim() ? buildResults(entries ?? [], query) : open ? recentResults() : []),
-    [entries, query, open],
-  );
+  // Full-text matches: debounced, and a stale response never overwrites a newer query.
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || q.length < 2) {
+      setTextHits(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+        .then((res) => (res.ok ? (res.json() as Promise<TextSearchResult[]>) : []))
+        .then((results) => setTextHits({ q, results }))
+        .catch(() => {
+          /* aborted or offline: title matches still work */
+        });
+    }, 220);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query, open]);
+
+  const results = useMemo(() => {
+    if (!query.trim()) return open ? recentResults() : [];
+    const quick = buildResults(entries ?? [], query);
+    if (textHits?.q !== query.trim()) return quick;
+    // Skip notes already listed by title; a heading hit doesn't count, the text match may add more.
+    const listed = new Set(quick.filter((r) => r.kind === "note").map((r) => r.href));
+    const text: Result[] = textHits.results
+      .filter((t) => !listed.has(noteHref(t.library, t.folder, t.slug)))
+      .slice(0, 6)
+      .map((t) => ({
+        href: noteHref(t.library, t.folder, t.slug, t.headingId ? `#${t.headingId}` : ""),
+        kind: "text",
+        primary: t.title,
+        secondary: t.snippet,
+      }));
+    return [...quick, ...text];
+  }, [entries, query, open, textHits]);
 
   // Keep the selection on the list.
   useEffect(() => setSel(0), [query, open]);
@@ -210,14 +246,17 @@ export function CommandPalette() {
             </p>
           ) : results.length === 0 ? (
             <p className="palette__status">
-              {hasQuery ? "No matches." : "Type to search all notes — titles, topics and sections."}
+              {hasQuery ? "No matches." : "Type to search all notes — titles, sections and full text."}
             </p>
           ) : (
             <>
               {!hasQuery ? <p className="palette__group-label">Recent</p> : null}
               {results.map((r, i) => (
+                <Fragment key={`${r.href}-${i}`}>
+                {r.kind === "text" && results[i - 1]?.kind !== "text" ? (
+                  <p className="palette__group-label">In note text</p>
+                ) : null}
                 <button
-                  key={`${r.href}-${i}`}
                   type="button"
                   data-index={i}
                   className={`palette__result${i === sel ? " is-selected" : ""}`}
@@ -226,14 +265,19 @@ export function CommandPalette() {
                 >
                   {r.kind === "heading" ? (
                     <LuHash size={15} aria-hidden className="palette__icon" />
+                  ) : r.kind === "text" ? (
+                    <LuTextSearch size={15} aria-hidden className="palette__icon" />
                   ) : (
                     <LuFileText size={15} aria-hidden className="palette__icon" />
                   )}
                   <span className="palette__text">
                     <span className="palette__primary">{r.primary}</span>
-                    <span className="palette__secondary">{r.secondary}</span>
+                    <span className={`palette__secondary${r.kind === "text" ? " palette__snippet" : ""}`}>
+                      {r.secondary}
+                    </span>
                   </span>
                 </button>
+                </Fragment>
               ))}
             </>
           )}
