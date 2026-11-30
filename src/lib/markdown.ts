@@ -5,7 +5,8 @@
  * markdown in, richly highlighted HTML out. Code blocks get real syntax
  * highlighting via Shiki (dual light/dark themes), headings get slugs and quiet
  * "link to this heading" anchors, and relative image paths are rewritten to
- * their raw GitHub URLs so images committed alongside a note just work.
+ * the repo's file base (the app's authenticated file proxy, or raw GitHub URLs
+ * for an anonymous public repo) so images committed alongside a note just work.
  *
  * The unified processor is expensive to build (Shiki loads a WASM engine), so
  * it's created once and reused; per-note data (image base path) is threaded in
@@ -13,7 +14,7 @@
  */
 
 import { unified, type Plugin, type Processor } from "unified";
-import { ROOT_FOLDER } from "./notes";
+import { ROOT_FOLDER } from "./repo-paths";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkRehype from "remark-rehype";
@@ -119,10 +120,10 @@ function walk(node: Root | Element, visit: (el: Element) => void): void {
 
 /**
  * Rewrite relative references so notes work as a connected library:
- *   - <img src> -> the raw.githubusercontent.com URL (images just work)
+ *   - <img src> -> the file base URL (images just work, private repos included)
  *   - <a href> to a sibling *.md note -> the in-app /notes/… route, so links
  *     between notes (e.g. from a master index) navigate inside the reader
- *   - any other relative <a href> -> the raw GitHub URL, so nothing 404s
+ *   - any other relative <a href> -> the file base URL, so nothing 404s
  */
 const rehypeRepoAssets: Plugin<[], Root> = () => (tree, file) => {
   const rawBase = file.data.rawBase;
@@ -247,7 +248,7 @@ function getProcessor(): Promise<Processor> {
 }
 
 export type RenderOptions = {
-  /** e.g. https://raw.githubusercontent.com/owner/repo/branch */
+  /** Base for repo files: "/api/files/<library>" or https://raw.githubusercontent.com/owner/repo/branch */
   rawBase?: string;
   /** Repo-relative directory of the note, used to resolve relative images/links. */
   baseDir?: string;

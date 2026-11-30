@@ -14,6 +14,8 @@ import { NoteContent } from "@/components/NoteContent";
 import { CopyNoteButton } from "@/components/CopyNoteButton";
 import { Toc, TocInline } from "@/components/Toc";
 import { NoteProgress, MarkDoneButton } from "@/components/NoteProgress";
+import { NoteActions } from "@/components/NoteActions";
+import { writesEnabled } from "@/lib/write-auth";
 
 type Params = { library: string; folder: string; note: string };
 
@@ -51,11 +53,15 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
   }
   if (!loaded) notFound();
 
-  // Relative images/links resolve against the note's own source repo.
+  // Relative images/links resolve against the note's own source repo. With
+  // credentials configured (i.e. possibly a private repo) they go through the
+  // authenticated file proxy; the browser can't fetch private raw URLs itself.
   const source = sourceById(cfg.config, loaded.meta.library);
-  const rawBase = source
-    ? `https://raw.githubusercontent.com/${source.owner}/${source.repo}/${source.branch}`
-    : undefined;
+  const rawBase = !source
+    ? undefined
+    : cfg.config.app || cfg.config.token
+      ? `/api/files/${encodeURIComponent(source.id)}`
+      : `https://raw.githubusercontent.com/${source.owner}/${source.repo}/${source.branch}`;
   const baseDir = loaded.meta.path.split("/").slice(0, -1).join("/");
 
   // Render the body and resolve the prev/next links in parallel. Neighbours
@@ -81,6 +87,7 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
   )}`;
   const noteHref = `${folderHref}/${encodeURIComponent(loaded.meta.slug)}`;
   const date = formatDate(loaded.date);
+  const canWrite = writesEnabled(cfg.config);
   const noteRef = {
     library: loaded.meta.library,
     folder: loaded.meta.folder,
@@ -100,7 +107,17 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
               <Link href={folderHref} className="back-link" prefetch={false}>
                 <LuArrowLeft size={16} aria-hidden /> {loaded.meta.folder}
               </Link>
-              <CopyNoteButton href={`${noteHref}/raw`} />
+              <div className="note__tools">
+                {canWrite ? (
+                  <NoteActions
+                    library={loaded.meta.library}
+                    folder={loaded.meta.folder}
+                    fileName={loaded.meta.fileName}
+                    editHref={`${noteHref}/edit`}
+                  />
+                ) : null}
+                <CopyNoteButton href={`${noteHref}/raw`} />
+              </div>
             </div>
 
             <header className="note__header">
