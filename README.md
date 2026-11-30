@@ -96,12 +96,39 @@ GITHUB_OWNER=your-username
 GITHUB_REPO=my-notes
 GITHUB_BRANCH=main
 # Required for private repos; recommended for public ones (raises the API rate limit).
-GITHUB_TOKEN=github_pat_...
+GITHUB_APP_ID=1234567
+GITHUB_APP_INSTALLATION_ID=12345678
+GITHUB_APP_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----
+...
+-----END RSA PRIVATE KEY-----"
 ```
 
-Use a **fine-grained personal access token** with read-only **Contents** access to
-the repo. Create one at <https://github.com/settings/tokens>. Public repos work with
-no token at all, just at a lower rate limit.
+Public repos work with no credentials at all, just at a lower rate limit.
+
+### Access to your notes repo
+
+**Recommended: a GitHub App.** Its private key never expires, and the app swaps it
+for a one-hour access token on its own, so there is nothing to rotate.
+
+1. **Settings → Developer settings → GitHub Apps → New GitHub App.** Give it any
+   name and use your site URL as the homepage. Untick **Webhook → Active**.
+2. Under **Repository permissions**, set **Contents** to **Read-only** (or
+   **Read and write** if you plan to upload notes from the site). Leave the rest at
+   *No access*. Choose **Only on this account**, then create the app.
+3. Copy the **App ID** from the app's *General* page. (The Client ID isn't used.)
+4. At the bottom of that page, **Generate a private key**. Keep the downloaded
+   `.pem` outside this repo.
+5. **Install App**, choose **Only select repositories**, and pick your notes
+   repo(s). The number at the end of the resulting URL
+   (`…/installations/12345678`) is the **Installation ID**.
+
+To replace the key, generate a new one, update `GITHUB_APP_PRIVATE_KEY`, redeploy,
+and then delete the old key. Both keys work in the meantime.
+
+**Alternative: a personal access token.** Set `GITHUB_TOKEN` to a fine-grained token
+with read-only **Contents** access
+(<https://github.com/settings/tokens>). It's quicker to set up, but it expires and
+must be rotated. When the GitHub App values are set, `GITHUB_TOKEN` is ignored.
 
 If your notes live under a sub-folder of the repo (e.g. `notes/<topic>/<note>.md`),
 set `GITHUB_ROOT_PATH=notes`. See `.env.example` for every option — multi-repo
@@ -130,9 +157,11 @@ take effect on the next deploy.
 | Search | `/api/search-index` (titles + headings) + a dependency-free ⌘K palette |
 | Progress | `localStorage`, optionally synced to Upstash KV — repo untouched |
 | Auth | Optional `SITE_PASSWORD` → signed-cookie session, no accounts |
+| GitHub access | GitHub App (self-minted hourly tokens) or a personal access token |
 
 No SDKs for the external services — the GitHub, Upstash, and auth layers all use
-plain `fetch` / Web Crypto, so there's little to install and less to break.
+plain `fetch` with Web Crypto or `node:crypto`, so there's little to install and
+less to break.
 
 ## Scripts
 

@@ -2,16 +2,25 @@
  * A thin, read-only GitHub API client.
  *
  * We deliberately use plain `fetch` (no Octokit) so the whole data layer stays
- * small and the Next.js fetch cache does the heavy lifting: every request is
- * tagged with a `revalidate` window so navigation is instant while new commits
- * still surface within a minute or so.
+ * small. Responses are cached for a `revalidate` window so navigation is
+ * instant while new commits still surface within a few minutes.
+ *
+ * The cache is `unstable_cache` keyed by URL rather than the fetch cache:
+ * Next's fetch cache folds request headers into its key, and with a GitHub App
+ * the Authorization header changes every hour (and differs per server
+ * instance), which would make every instance miss the shared cache.
  *
  * Nothing here ever writes. The repo is the single source of truth.
  */
 
+import { unstable_cache } from "next/cache";
 import { getConfig, type Config, type Source } from "./config";
+import { GitHubAuthError, getAuthToken } from "./github-auth";
 
 const API = "https://api.github.com";
+
+/** Cache tag on every GitHub response, so a write can refresh them all at once. */
+export const GITHUB_CACHE_TAG = "github";
 
 export class GitHubError extends Error {
   status: number;
@@ -43,19 +52,30 @@ function requireConfig(): Config {
   return result.config;
 }
 
-async function ghFetch(url: string, accept: string): Promise<Response> {
-  const config = requireConfig();
+/** Fetch a GitHub URL and return its body text, or throw a GitHubError. */
+async function fetchText(config: Config, url: string, accept: string): Promise<string> {
+  let token: string | null;
+  try {
+    token = await getAuthToken(config);
+  } catch (e) {
+    // Rethrow as a GitHubError so pages show the cause instead of a generic error.
+    if (e instanceof GitHubAuthError) throw new GitHubError(e.message, e.status);
+    throw e;
+  }
   const res = await fetch(url, {
-    headers: headers(config.token, accept),
-    next: { revalidate: config.revalidateSeconds },
+    headers: headers(token, accept),
+    // Caching happens one level up, in ghGet.
+    cache: "no-store",
   });
 
   if (!res.ok) {
     // Surface the two failure modes that actually matter for a personal tool:
-    // rate limiting (fix: add a token) and auth/not-found (fix: check token/repo).
+    // rate limiting (fix: authenticate) and auth/not-found (fix: check access/repo).
     if (res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0") {
       throw new GitHubError(
-        "GitHub API rate limit reached. Add a GITHUB_TOKEN to raise the limit.",
+        config.app || config.token
+          ? "GitHub API rate limit reached. It resets within the hour."
+          : "GitHub API rate limit reached. Configure the GitHub App (or a GITHUB_TOKEN) to raise the limit.",
         403,
       );
     }
@@ -69,7 +89,22 @@ async function ghFetch(url: string, accept: string): Promise<Response> {
     throw new GitHubError(`GitHub request failed (${res.status})${detail}`, res.status);
   }
 
-  return res;
+  return res.text();
+}
+
+/**
+ * GET a GitHub URL as text, cached for the configured revalidate window. The
+ * key is the URL + media type only, never the token. Failures throw and are
+ * not cached, so a fixed config recovers on the next request.
+ */
+async function ghGet(url: string, accept: string): Promise<string> {
+  const config = requireConfig();
+  if (config.revalidateSeconds === 0) return fetchText(config, url, accept);
+
+  return unstable_cache(() => fetchText(config, url, accept), ["github", url, accept], {
+    revalidate: config.revalidateSeconds,
+    tags: [GITHUB_CACHE_TAG],
+  })();
 }
 
 export type TreeEntry = {
@@ -88,8 +123,10 @@ export async function getTree(source: Source): Promise<TreeEntry[]> {
     source.branch,
   )}?recursive=1`;
 
-  const res = await ghFetch(url, "application/vnd.github+json");
-  const data = (await res.json()) as { tree?: TreeEntry[]; truncated?: boolean };
+  const data = JSON.parse(await ghGet(url, "application/vnd.github+json")) as {
+    tree?: TreeEntry[];
+    truncated?: boolean;
+  };
   return data.tree ?? [];
 }
 
@@ -104,8 +141,7 @@ export async function getFileRaw(source: Source, path: string): Promise<string> 
     source.branch,
   )}`;
 
-  const res = await ghFetch(url, "application/vnd.github.raw");
-  return res.text();
+  return ghGet(url, "application/vnd.github.raw");
 }
 
 /**
@@ -120,8 +156,7 @@ export async function getLastCommitDate(source: Source, path: string): Promise<s
   )}&per_page=1`;
 
   try {
-    const res = await ghFetch(url, "application/vnd.github+json");
-    const data = (await res.json()) as Array<{
+    const data = JSON.parse(await ghGet(url, "application/vnd.github+json")) as Array<{
       commit?: { committer?: { date?: string }; author?: { date?: string } };
     }>;
     const commit = data?.[0]?.commit;

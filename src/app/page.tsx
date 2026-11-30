@@ -47,7 +47,7 @@ export default async function ArchivePage() {
             <p>{error}</p>
             <p className="notice__foot">
               Check <code>GITHUB_REPOS</code> (or <code>GITHUB_OWNER</code> / <code>GITHUB_REPO</code>){" "}
-              and (for private repos) <code>GITHUB_TOKEN</code>.
+              and (for private repos) the <code>GITHUB_APP_*</code> credentials or <code>GITHUB_TOKEN</code>.
             </p>
           </div>
         ) : libraries.length === 0 ? (
