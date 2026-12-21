@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import matter from "gray-matter";
 import { getConfig, sourceById } from "@/lib/config";
 import { renderMarkdown } from "@/lib/markdown";
-import { rejectUnlessWriter } from "@/lib/write-auth";
+import { rejectUnlessWriter } from "@/lib/writes/access";
 import { MAX_NOTE_BYTES, notePath, utf8Bytes } from "@/lib/repo-paths";
 
 /**

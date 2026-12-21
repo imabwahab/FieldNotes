@@ -4,7 +4,7 @@
  * the cache so the next open can retry.
  */
 
-import type { SearchEntry } from "./notes";
+import type { SearchEntry } from "@/lib/notes/types";
 
 let indexPromise: Promise<SearchEntry[]> | null = null;
 

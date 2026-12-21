@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { searchNoteText } from "@/lib/notes";
-import { GitHubError } from "@/lib/github";
+import { GitHubError } from "@/lib/github/api";
 
 /**
  * Full-text search over every note: GET /api/search?q=terms. The ⌘K palette

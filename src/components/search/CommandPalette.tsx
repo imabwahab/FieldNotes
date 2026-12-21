@@ -3,9 +3,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LuSearch, LuFileText, LuHash, LuLoaderCircle, LuTextSearch } from "react-icons/lu";
-import type { SearchEntry, TextSearchResult } from "@/lib/notes";
-import { loadSearchIndex } from "@/lib/search-index";
-import { readProgress } from "@/lib/progress";
+import type { SearchEntry, TextSearchResult } from "@/lib/notes/types";
+import { loadSearchIndex } from "@/lib/search/client-index";
+import { readProgress } from "@/lib/progress/store";
 
 /** Anything (the header button, a future shortcut) can open the palette with this event. */
 export const OPEN_SEARCH_EVENT = "reader:open-search";

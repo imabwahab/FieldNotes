@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LuCheck, LuFileText, LuLoaderCircle, LuTriangleAlert, LuUpload, LuX } from "react-icons/lu";
-import { writeJson } from "@/lib/write-client";
+import { writeJson } from "@/lib/writes/client";
 
 export type UploadLibrary = { id: string; label: string; folders: string[] };
 

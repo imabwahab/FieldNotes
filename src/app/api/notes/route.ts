@@ -7,8 +7,8 @@ import {
   getFileForEdit,
   putFile,
   refreshGitHubCache,
-} from "@/lib/github";
-import { rejectUnlessWriter } from "@/lib/write-auth";
+} from "@/lib/github/api";
+import { rejectUnlessWriter } from "@/lib/writes/access";
 import {
   MAX_NOTE_BYTES,
   folderRoute,

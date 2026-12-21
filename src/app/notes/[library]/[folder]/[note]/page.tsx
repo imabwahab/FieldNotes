@@ -7,15 +7,15 @@ import { getNote, getNoteNeighbors, type LoadedNote, type NoteLink } from "@/lib
 import { renderMarkdown } from "@/lib/markdown";
 import { accentVars } from "@/lib/accents";
 import { formatDate } from "@/lib/format";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SetupNotice } from "@/components/SetupNotice";
-import { LoadError } from "@/components/LoadError";
-import { NoteContent } from "@/components/NoteContent";
-import { CopyNoteButton } from "@/components/CopyNoteButton";
-import { Toc, TocInline } from "@/components/Toc";
-import { NoteProgress, MarkDoneButton } from "@/components/NoteProgress";
-import { NoteActions } from "@/components/NoteActions";
-import { writesEnabled } from "@/lib/write-auth";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SetupNotice } from "@/components/layout/SetupNotice";
+import { LoadError } from "@/components/layout/LoadError";
+import { NoteContent } from "@/components/notes/NoteContent";
+import { CopyNoteButton } from "@/components/notes/CopyNoteButton";
+import { Toc, TocInline } from "@/components/notes/Toc";
+import { NoteProgress, MarkDoneButton } from "@/components/notes/NoteProgress";
+import { NoteActions } from "@/components/notes/NoteActions";
+import { writesEnabled } from "@/lib/writes/access";
 
 type Params = { library: string; folder: string; note: string };
 

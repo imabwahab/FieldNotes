@@ -18,7 +18,7 @@ import {
   onProgressMutation,
   readProgress,
   type ProgressMap,
-} from "./progress";
+} from "@/lib/progress/store";
 
 const ENDPOINT = "/api/progress";
 const DEBOUNCE_MS = 1500;

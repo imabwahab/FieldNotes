@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
-import { ThemeProvider } from "@/components/ThemeProvider";
-import { CommandPalette } from "@/components/CommandPalette";
-import { ProgressSync } from "@/components/ProgressSync";
+import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { CommandPalette } from "@/components/search/CommandPalette";
+import { ProgressSync } from "@/components/progress/ProgressSync";
 import { getConfig, defaultLibraryId } from "@/lib/config";
 import "./globals.css";
 
@@ -47,7 +47,7 @@ export function generateMetadata(): Metadata {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const cfg = getConfig();
   // Published so the client-only progress store can migrate pre-library data
-  // into the default library (see src/lib/progress.ts).
+  // into the default library (see src/lib/progress/store.ts).
   const defaultLibrary = cfg.ok ? defaultLibraryId(cfg.config) : "";
 
   return (

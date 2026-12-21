@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getConfig } from "@/lib/config";
 import { getSearchIndex } from "@/lib/notes";
-import { GitHubError } from "@/lib/github";
+import { GitHubError } from "@/lib/github/api";
 
 /**
  * The ⌘K palette's index: every note's title + section headings, as one JSON

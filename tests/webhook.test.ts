@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { pushAffectsSources, verifyWebhookSignature } from "@/lib/webhook";
+import { pushAffectsSources, verifyWebhookSignature } from "@/lib/github/webhook";
 
 const sign = (secret: string, body: string) => `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
-import { writeJson } from "@/lib/write-client";
+import { writeJson } from "@/lib/writes/client";
 
 /**
  * Edit / Delete for the note being read. Only rendered when writing is enabled

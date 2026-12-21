@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LuSearch } from "react-icons/lu";
-import { OPEN_SEARCH_EVENT } from "./CommandPalette";
+import { OPEN_SEARCH_EVENT } from "@/components/search/CommandPalette";
 
 /** Header trigger for the search palette, with a platform-correct key hint. */
 export function SearchButton() {

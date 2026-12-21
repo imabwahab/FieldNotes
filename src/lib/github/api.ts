@@ -16,8 +16,8 @@
  */
 
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
-import { getConfig, type Config, type Source } from "./config";
-import { GitHubAuthError, getAuthToken } from "./github-auth";
+import { getConfig, type Config, type Source } from "@/lib/config";
+import { GitHubAuthError, getAuthToken } from "@/lib/github/app-auth";
 
 const API = "https://api.github.com";
 

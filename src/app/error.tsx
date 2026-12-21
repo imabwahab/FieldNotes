@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { LuArrowLeft, LuRefreshCw } from "react-icons/lu";
-import { Logo } from "@/components/Logo";
+import { Logo } from "@/components/layout/Logo";
 
 /**
  * The last-resort boundary: anything a page throws that isn't a 404 lands here

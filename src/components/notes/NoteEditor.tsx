@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LuArrowLeft, LuEye, LuLoaderCircle, LuPencil, LuSave } from "react-icons/lu";
-import { NoteContent } from "./NoteContent";
-import { writeJson } from "@/lib/write-client";
+import { NoteContent } from "@/components/notes/NoteContent";
+import { writeJson } from "@/lib/writes/client";
 
 type Props = {
   library: string;

@@ -1,7 +1,7 @@
 /**
  * A tiny, server-only key-value client for Upstash Redis (works with Vercel KV
  * too — it's Upstash under the hood). We talk to the REST API with plain
- * `fetch` and no SDK, the same way `github.ts` avoids Octokit, so the surface
+ * `fetch` and no SDK, the same way `github/api.ts` avoids Octokit, so the surface
  * stays small and there's nothing to install.
  *
  * Credentials live only in these env vars and are read only here, on the

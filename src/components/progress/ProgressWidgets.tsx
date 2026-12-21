@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LuCheck } from "react-icons/lu";
 import { accentVars } from "@/lib/accents";
-import type { SearchEntry } from "@/lib/notes";
-import { loadSearchIndex } from "@/lib/search-index";
+import type { SearchEntry } from "@/lib/notes/types";
+import { loadSearchIndex } from "@/lib/search/client-index";
 import {
   readProgress,
   subscribeProgress,
   type NoteProgressEntry,
   type ProgressMap,
-} from "@/lib/progress";
+} from "@/lib/progress/store";
 
 /**
  * Small client widgets that decorate the server-rendered browse pages with

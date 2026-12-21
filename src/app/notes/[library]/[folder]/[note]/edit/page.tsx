@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getConfig, sourceById } from "@/lib/config";
 import { decodeParam, getNote } from "@/lib/notes";
-import { getFileForEdit } from "@/lib/github";
+import { getFileForEdit } from "@/lib/github/api";
 import { accentVars } from "@/lib/accents";
 import { noteRoute } from "@/lib/repo-paths";
-import { writesEnabled } from "@/lib/write-auth";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SetupNotice } from "@/components/SetupNotice";
-import { LoadError } from "@/components/LoadError";
-import { NoteEditor } from "@/components/NoteEditor";
+import { writesEnabled } from "@/lib/writes/access";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SetupNotice } from "@/components/layout/SetupNotice";
+import { LoadError } from "@/components/layout/LoadError";
+import { NoteEditor } from "@/components/notes/NoteEditor";
 
 type Params = { library: string; folder: string; note: string };
 

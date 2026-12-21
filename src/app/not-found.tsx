@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LuArrowLeft } from "react-icons/lu";
-import { SiteHeader } from "@/components/SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getConfig } from "@/lib/config";
 
 export default function NotFound() {

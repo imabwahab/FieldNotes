@@ -1,14 +1,12 @@
-import Link from "next/link";
-import { LuArrowRight } from "react-icons/lu";
 import { getConfig } from "@/lib/config";
-import { getLibraries, type FolderSummary, type Library } from "@/lib/notes";
-import { GitHubError } from "@/lib/github";
-import { accentVars } from "@/lib/accents";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SetupNotice } from "@/components/SetupNotice";
-import { ContinueLearning, FolderProgress, LibraryStats } from "@/components/progress-widgets";
-import { UploadNotes } from "@/components/UploadNotes";
-import { writesEnabled } from "@/lib/write-auth";
+import { getLibraries, type Library } from "@/lib/notes";
+import { GitHubError } from "@/lib/github/api";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SetupNotice } from "@/components/layout/SetupNotice";
+import { ContinueLearning, LibraryStats } from "@/components/progress/ProgressWidgets";
+import { UploadNotes } from "@/components/notes/UploadNotes";
+import { TopicGrid } from "@/components/notes/TopicGrid";
+import { writesEnabled } from "@/lib/writes/access";
 
 export default async function ArchivePage() {
   const cfg = getConfig();
@@ -81,13 +79,13 @@ export default async function ArchivePage() {
               libraries.map((library) => (
                 <section key={library.id} className="topics">
                   <h2 className="section-label">{library.label}</h2>
-                  <FoldersGrid folders={library.folders} />
+                  <TopicGrid folders={library.folders} />
                 </section>
               ))
             ) : (
               <section className="topics">
                 <h2 className="section-label">Topics</h2>
-                <FoldersGrid folders={libraries[0].folders} />
+                <TopicGrid folders={libraries[0].folders} />
               </section>
             )}
           </>
@@ -97,38 +95,3 @@ export default async function ArchivePage() {
   );
 }
 
-function FoldersGrid({ folders }: { folders: FolderSummary[] }) {
-  return (
-    <div className="folders-grid">
-      {folders.map((folder) => (
-        <FolderCard key={`${folder.library}/${folder.name}`} folder={folder} />
-      ))}
-    </div>
-  );
-}
-
-function FolderCard({ folder }: { folder: FolderSummary }) {
-  const initial = folder.name.trim().charAt(0).toUpperCase();
-  return (
-    <Link
-      className="folder-card"
-      style={accentVars(folder.name)}
-      href={`/notes/${encodeURIComponent(folder.library)}/${encodeURIComponent(folder.name)}`}
-      // Skip prefetch so opening a topic goes through the branded loading screen
-      // instead of being swapped in instantly.
-      prefetch={false}
-    >
-      {/* Giant ghost monogram, cropped by the card's corner. */}
-      <span className="folder-card__mark" aria-hidden="true">
-        {initial}
-      </span>
-      <LuArrowRight className="folder-card__arrow" size={16} aria-hidden />
-      <span className="folder-card__name">{folder.name}</span>
-      <span className="folder-card__count">
-        {folder.count} {folder.count === 1 ? "note" : "notes"}
-      </span>
-      {/* Renders the rising accent "fill" + the read-count readout. */}
-      <FolderProgress library={folder.library} name={folder.name} count={folder.count} />
-    </Link>
-  );
-}

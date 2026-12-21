@@ -1,4 +1,4 @@
-import { Logo } from "./Logo";
+import { Logo } from "@/components/layout/Logo";
 
 /**
  * A calm, branded loading screen: the Fieldnotes mark breathing over a soft,

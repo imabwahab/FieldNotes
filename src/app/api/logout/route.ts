@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE } from "@/lib/auth";
+import { SESSION_COOKIE } from "@/lib/auth/session";
 
 /** Clear the session cookie. The client then sends you back to /login. */
 export async function POST() {

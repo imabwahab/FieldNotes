@@ -13,7 +13,7 @@
  */
 
 import { createPrivateKey, createSign, type KeyObject } from "node:crypto";
-import type { GitHubAppCredentials } from "./config";
+import type { GitHubAppCredentials } from "@/lib/config";
 
 const API = "https://api.github.com";
 

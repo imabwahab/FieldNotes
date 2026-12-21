@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import { LuArrowLeft } from "react-icons/lu";
 import { getConfig } from "@/lib/config";
 import { getFolder, getLibraries, decodeParam, type Folder } from "@/lib/notes";
-import { writesEnabled } from "@/lib/write-auth";
-import { UploadNotes, type UploadLibrary } from "@/components/UploadNotes";
+import { writesEnabled } from "@/lib/writes/access";
+import { UploadNotes, type UploadLibrary } from "@/components/notes/UploadNotes";
 import { accentVars } from "@/lib/accents";
 import { formatDate } from "@/lib/format";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SetupNotice } from "@/components/SetupNotice";
-import { LoadError } from "@/components/LoadError";
-import { NoteReadState } from "@/components/progress-widgets";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SetupNotice } from "@/components/layout/SetupNotice";
+import { LoadError } from "@/components/layout/LoadError";
+import { NoteReadState } from "@/components/progress/ProgressWidgets";
 
 type Params = { library: string; folder: string };
 

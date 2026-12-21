@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ThemeToggle } from "./ThemeToggle";
-import { SearchButton } from "./SearchButton";
-import { SignOutButton } from "./SignOutButton";
-import { Logo } from "./Logo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { SearchButton } from "@/components/search/SearchButton";
+import { SignOutButton } from "@/components/auth/SignOutButton";
+import { Logo } from "@/components/layout/Logo";
 
 /**
  * The single, quiet piece of chrome shared across every page: the brand lockup

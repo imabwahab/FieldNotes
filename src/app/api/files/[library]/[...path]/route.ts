@@ -1,5 +1,5 @@
 import { getConfig, sourceById } from "@/lib/config";
-import { GitHubError, getRepoFileResponse } from "@/lib/github";
+import { GitHubError, getRepoFileResponse } from "@/lib/github/api";
 import { isSafeRepoPath } from "@/lib/repo-paths";
 
 /**

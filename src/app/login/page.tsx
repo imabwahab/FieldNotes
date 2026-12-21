@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getConfig } from "@/lib/config";
-import { Logo } from "@/components/Logo";
-import { LoginForm } from "@/components/LoginForm";
+import { Logo } from "@/components/layout/Logo";
+import { LoginForm } from "@/components/auth/LoginForm";
 import { LuShieldCheck } from "react-icons/lu";
 
 export const metadata: Metadata = { title: "Sign in" };
