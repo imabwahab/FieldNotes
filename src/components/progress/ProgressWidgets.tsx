@@ -75,9 +75,8 @@ export function NoteReadState({
 }
 
 /**
- * A topic card's progress, rendered as a vessel filling up: an accent tint
- * rises from the card's bottom to the fraction read, capped by a glowing
- * waterline, plus a small readout. The card itself is the progress bar.
+ * A topic card's progress: a thin accent bar along the card's foot, sized to
+ * the fraction read, plus a small readout.
  */
 export function FolderProgress({
   library,
@@ -97,7 +96,9 @@ export function FolderProgress({
   const pct = Math.min(100, (read / count) * 100);
   return (
     <>
-      <span className="card-fill" aria-hidden="true" style={{ height: `${pct}%` }} />
+      <span className="card-fill" aria-hidden="true">
+        <span className="card-fill__bar" style={{ width: `${pct}%` }} />
+      </span>
       <span className="card-readout">
         {read === count ? "All read" : `${read} of ${count} read`}
       </span>
@@ -204,8 +205,10 @@ function ContinueCard({ entry }: { entry: NoteProgressEntry }) {
       )}/${encodeURIComponent(entry.slug)}`}
       prefetch={false}
     >
-      {/* Same fill language as the topic cards: the card is the progress. */}
-      <span className="card-fill" aria-hidden="true" style={{ height: `${Math.max(pct, 4)}%` }} />
+      {/* Same progress bar as the topic cards, along the card's foot. */}
+      <span className="card-fill" aria-hidden="true">
+        <span className="card-fill__bar" style={{ width: `${Math.max(pct, 3)}%` }} />
+      </span>
       <span className="continue-card__topic">{entry.folder}</span>
       <span className="continue-card__title">{entry.title}</span>
       <span className="continue-card__label">

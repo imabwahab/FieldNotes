@@ -15,7 +15,7 @@ export default function NotFound() {
           <p className="notice__lead">This note isn&rsquo;t on the shelf — it may have been moved or renamed.</p>
           <p>
             <Link href="/" className="back-link" prefetch={false}>
-              <LuArrowLeft size={16} aria-hidden /> Back to the archive
+              <LuArrowLeft size={16} aria-hidden /> Back to all topics
             </Link>
           </p>
         </div>

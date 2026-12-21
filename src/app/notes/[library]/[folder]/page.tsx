@@ -7,7 +7,7 @@ import { getFolder, getLibraries, decodeParam, type Folder } from "@/lib/notes";
 import { writesEnabled } from "@/lib/writes/access";
 import { UploadNotes, type UploadLibrary } from "@/components/notes/UploadNotes";
 import { accentVars } from "@/lib/accents";
-import { formatDate } from "@/lib/format";
+import { formatDate, studyTime } from "@/lib/format";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SetupNotice } from "@/components/layout/SetupNotice";
 import { LoadError } from "@/components/layout/LoadError";
@@ -48,6 +48,7 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
 
   // The library eyebrow only earns its place when there's more than one.
   const showLibrary = cfg.config.sources.length > 1;
+  const totalMinutes = data.notes.reduce((sum, note) => sum + note.minutes, 0);
 
   return (
     <>
@@ -55,7 +56,7 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
       <main id="content" className="page page--folder" style={accentVars(data.name)}>
         <div className="note__back">
           <Link href="/" className="back-link" prefetch={false}>
-            <LuArrowLeft size={16} aria-hidden /> Archive
+            <LuArrowLeft size={16} aria-hidden /> All topics
           </Link>
           {uploadLibraries ? (
             <UploadNotes libraries={uploadLibraries} defaultLibrary={data.library} defaultFolder={data.name} />
@@ -70,10 +71,10 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
           <div className="folder-head__titles">
             {showLibrary ? <span className="folder-head__library">{data.libraryLabel}</span> : null}
             <h1 className="folder-head__title">{data.name}</h1>
+            <span className="folder-head__count">
+              {data.notes.length} {data.notes.length === 1 ? "note" : "notes"} · {studyTime(totalMinutes)}
+            </span>
           </div>
-          <span className="folder-head__count">
-            {data.notes.length} {data.notes.length === 1 ? "note" : "notes"}
-          </span>
         </header>
 
         <ul className="note-list">

@@ -31,7 +31,7 @@ export function LoadError({ title, error }: { title: string; error: unknown }) {
           </p>
           <p>
             <Link href="/" className="back-link" prefetch={false}>
-              <LuArrowLeft size={16} aria-hidden /> Back to the archive
+              <LuArrowLeft size={16} aria-hidden /> Back to all topics
             </Link>
           </p>
         </div>

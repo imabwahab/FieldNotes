@@ -785,6 +785,11 @@ a.note__topic:hover {
   margin: 3em auto;
   background: linear-gradient(to right, transparent, var(--border), transparent);
 }
+/* A heading right after a rule already has the rule's space above it. */
+.prose hr + h2,
+.prose hr + h3 {
+  margin-top: 0;
+}
 
 /* Images — shown nicely when present, never assumed */
 .prose img {
@@ -1074,24 +1079,26 @@ a.note__topic:hover {
   gap: 1rem;
 }
 
-/* The rising accent "fill" shared by topic + continue cards: a soft tint that
-   climbs from the bottom to the fraction read, capped by a glowing waterline.
-   The card itself is the progress bar. */
+/* Progress shared by topic + continue cards: a thin accent bar along the
+   card's foot, on a faint track. It sits on the card's edge, clear of the
+   text, so readouts never sit on top of it. */
 .card-fill {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 0;
+  height: 3px;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent) 14%, transparent),
-    color-mix(in srgb, var(--accent) 5%, transparent)
-  );
-  border-top: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-  box-shadow: 0 -6px 18px -6px color-mix(in srgb, var(--accent) 30%, transparent);
-  transition: height 0.5s ease;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.card-fill__bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #ffffff));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: width 0.5s ease;
 }
 
 .folder-card {
@@ -1195,8 +1202,8 @@ html.dark .folder-card__mark {
   position: relative;
   z-index: 0;
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  align-items: flex-start;
+  gap: 0.85rem;
   margin-bottom: 2rem;
   padding-bottom: 1.1rem;
   border-bottom: 1px solid var(--border-soft);
@@ -1224,9 +1231,15 @@ html.dark .folder-head__mark {
 .folder-head__dot {
   width: 0.8rem;
   height: 0.8rem;
+  /* Centered on the title's first line. */
+  margin-top: calc(clamp(1.6rem, 4vw, 2.1rem) * 0.55 - 0.4rem);
   border-radius: 4px;
   background: var(--accent);
   flex: none;
+}
+/* With the library eyebrow above the title, drop the dot past it. */
+.folder-head:has(.folder-head__library) .folder-head__dot {
+  margin-top: calc(clamp(1.6rem, 4vw, 2.1rem) * 0.55 - 0.4rem + 1.3rem);
 }
 .folder-head__titles {
   display: flex;
@@ -1251,12 +1264,11 @@ html.dark .folder-head__mark {
   line-height: 1.1;
 }
 .folder-head__count {
-  margin-left: auto;
+  margin-top: 0.35rem;
   font-family: var(--font-sans);
-  font-size: 0.85rem;
-  color: var(--text-faint);
+  font-size: 0.88rem;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 /* ============================================================================
