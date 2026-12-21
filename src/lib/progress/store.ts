@@ -215,3 +215,12 @@ export function subscribeProgress(listener: () => void): () => void {
     window.removeEventListener("storage", onStorage);
   };
 }
+
+/**
+ * Move this device's progress after a rename (see progress/rename.ts). Counts
+ * as a local mutation, so sync pushes the new keys.
+ */
+export function moveProgress(apply: (map: ProgressMap) => ProgressMap): void {
+  if (typeof window === "undefined") return;
+  write(apply(readProgress()));
+}

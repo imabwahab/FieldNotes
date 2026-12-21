@@ -99,6 +99,14 @@ signed-in visitors get:
   If the note changed on GitHub after you opened it, the save is refused instead of
   overwriting that change.
 - **Delete** on every note, after a confirmation.
+- **Rename topic** on every topic page: the folder moves with every note and image
+  in it, in a single commit, so it can never end up half-renamed. (**General**, the
+  notes at the top of the repo, can't be renamed.)
+- **Rename** on every note: changes the file name and so its address. The title
+  shown still comes from the note's first heading.
+
+Reading progress follows a renamed topic or note, on this device and in the synced
+copy. Links to a renamed note from *other* notes aren't rewritten, so update those.
 
 Each action is one commit (for example `Add Topic/note.md via Fieldnotes`) by the
 GitHub App, so everything stays in git history. Writes require a valid session and

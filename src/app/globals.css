@@ -2668,3 +2668,36 @@ a.md-copy {
   background: #e5484d;
   color: #fff;
 }
+
+/* ----------------------------------------------------------------------------
+   Rename dialog (topic or note) — reuses the upload dialog's frame.
+   -------------------------------------------------------------------------- */
+.rename {
+  max-width: 28rem;
+}
+.rename .upload__body {
+  gap: 0.6rem;
+}
+.rename__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.rename__row .auth__input {
+  flex: 1;
+  min-width: 0;
+  height: 2.6rem;
+}
+.rename__suffix {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--text-faint);
+}
+.rename__hint {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.rename .form-error {
+  margin: 0;
+}

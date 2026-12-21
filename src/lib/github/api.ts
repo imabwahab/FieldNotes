@@ -18,6 +18,7 @@
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { getConfig, type Config, type Source } from "@/lib/config";
 import { GitHubAuthError, getAuthToken } from "@/lib/github/app-auth";
+import { planMove, type RepoTreeEntry } from "@/lib/github/move-plan";
 
 const API = "https://api.github.com";
 
@@ -286,6 +287,80 @@ export async function deleteFile(source: Source, path: string, sha: string, mess
     });
   } catch (e) {
     writeErrorFor(e);
+  }
+}
+
+export class GitHubExistsError extends GitHubError {
+  constructor(message: string) {
+    super(message, 409);
+    this.name = "GitHubExistsError";
+  }
+}
+
+/**
+ * Rename (move) a file or a whole folder in ONE commit, using the Git Data
+ * API: read the branch head, build a tree with every path moved, commit it,
+ * then fast-forward the branch. The Contents API can only touch one file per
+ * commit, which would leave a half-renamed folder if anything failed midway.
+ * Blob shas are reused, so nothing is re-uploaded and git sees a rename.
+ *
+ * If someone else pushes between our read and the ref update, the update is
+ * rejected (not a fast-forward) and we retry once on the new head.
+ */
+export async function movePath(source: Source, from: string, to: string, message: string): Promise<{ moved: number }> {
+  const config = requireConfig();
+  const repo = `${API}/repos/${source.owner}/${source.repo}`;
+  const ref = `heads/${source.branch.split("/").map(encodeURIComponent).join("/")}`;
+
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const head = (await (await ghRequest(config, `${repo}/git/ref/${ref}`)).json()) as { object: { sha: string } };
+      const commit = (await (await ghRequest(config, `${repo}/git/commits/${head.object.sha}`)).json()) as {
+        tree: { sha: string };
+      };
+      const tree = (await (await ghRequest(config, `${repo}/git/trees/${commit.tree.sha}?recursive=1`)).json()) as {
+        tree: RepoTreeEntry[];
+        truncated?: boolean;
+      };
+      if (tree.truncated) {
+        throw new GitHubError("This repo is too large to rename in one step through the GitHub API.", 413);
+      }
+
+      const plan = planMove(tree.tree, from, to);
+      if (!plan.ok) {
+        if (plan.reason === "missing") throw new GitHubError(`${from} no longer exists.`, 404);
+        if (plan.reason === "exists") throw new GitHubExistsError(`${to} already exists.`);
+        return { moved: 0 };
+      }
+
+      const newTree = (await (
+        await ghRequest(config, `${repo}/git/trees`, {
+          method: "POST",
+          body: { base_tree: commit.tree.sha, tree: plan.changes },
+        })
+      ).json()) as { sha: string };
+      const newCommit = (await (
+        await ghRequest(config, `${repo}/git/commits`, {
+          method: "POST",
+          body: { message, tree: newTree.sha, parents: [head.object.sha] },
+        })
+      ).json()) as { sha: string };
+      await ghRequest(config, `${repo}/git/refs/${ref}`, {
+        method: "PATCH",
+        body: { sha: newCommit.sha, force: false },
+      });
+      return { moved: plan.moved };
+    } catch (e) {
+      if (e instanceof GitHubError && e.status === 422) {
+        // The ref update wasn't a fast-forward: the branch moved under us.
+        if (attempt === 0) continue;
+        throw new GitHubConflictError("The repo changed while renaming. Try again.");
+      }
+      if (e instanceof GitHubExistsError || e instanceof GitHubConflictError) throw e;
+      if (e instanceof GitHubError && e.status === 413) throw e;
+      if (e instanceof GitHubError && e.status === 404 && e.message.endsWith("no longer exists.")) throw e;
+      writeErrorFor(e);
+    }
   }
 }
 
