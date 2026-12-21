@@ -179,6 +179,13 @@ over). Because it becomes a public URL, set `SITE_PASSWORD` to lock it behind th
 login page, and set the Upstash vars so progress persists in production. Env changes
 take effect on the next deploy.
 
+**Search engines.** With `SITE_PASSWORD` set, the site is private: every page says
+`noindex` and `robots.txt` disallows everything. With the gate off, notes are
+indexable, with real descriptions (each note's first paragraph), Open Graph tags,
+Article structured data and a `/sitemap.xml`. Set `NEXT_PUBLIC_SITE_URL` to your
+public URL so canonical links and the sitemap use absolute addresses (on Vercel it
+falls back to the project's production URL).
+
 ## Design decisions
 
 | Area | Choice |

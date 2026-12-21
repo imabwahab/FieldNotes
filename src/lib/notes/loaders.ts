@@ -156,3 +156,12 @@ export async function getNote(library: string, folder: string, slug: string): Pr
     accent: accentForFolder(match.folder),
   };
 }
+
+/** Every note's address, from the repo trees alone — no content fetch. For the sitemap. */
+export async function getNoteRefs(): Promise<{ library: string; folder: string; slug: string }[]> {
+  return (await listRepoNotes()).map((rn) => ({
+    library: rn.source.id,
+    folder: rn.folder,
+    slug: slugFor(rn.fileName),
+  }));
+}

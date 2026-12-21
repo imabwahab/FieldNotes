@@ -19,6 +19,8 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   // GitHub webhook has no cookie; it authenticates by signature instead.
   if (
     pathname === "/login" ||
+    // Crawlers get the real robots.txt, which keeps a gated site out of search.
+    pathname === "/robots.txt" ||
     pathname === "/api/login" ||
     pathname === "/api/logout" ||
     pathname === "/api/github/webhook"

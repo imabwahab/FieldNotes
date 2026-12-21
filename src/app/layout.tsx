@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { ProgressSync } from "@/components/progress/ProgressSync";
 import { getConfig, defaultLibraryId } from "@/lib/config";
+import { isGated, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 // Primary typeface: Inter (variable), used for body, headings and chrome alike
@@ -38,11 +39,27 @@ const mono = localFont({
 export function generateMetadata(): Metadata {
   const cfg = getConfig();
   const title = cfg.ok ? cfg.config.siteTitle : "Reader";
+  const description =
+    (cfg.ok ? cfg.config.tagline : null) ?? `${title}: a reading-first library of markdown notes.`;
+  const base = siteUrl();
   return {
+    ...(base ? { metadataBase: base } : {}),
     title: { default: title, template: `%s · ${title}` },
-    description: "A calm, crafted reader for my markdown notes.",
+    description,
+    applicationName: title,
+    openGraph: { type: "website", siteName: title, title, description, locale: "en_US" },
+    twitter: { card: "summary", title, description },
+    // Behind the password gate the site is private: keep it out of search.
+    robots: isGated() ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0e" },
+  ],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const cfg = getConfig();

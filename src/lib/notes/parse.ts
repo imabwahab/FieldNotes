@@ -139,3 +139,40 @@ export function extractHeadings(markdown: string): SearchHeading[] {
   }
   return headings;
 }
+
+/**
+ * A plain-text summary of a note for its meta description: the first prose
+ * paragraph (blockquote leads count), markdown syntax stripped, cut at a word
+ * boundary near `max` characters. Null when the note opens with no prose.
+ */
+export function noteExcerpt(markdown: string, max = 160): string | null {
+  let inFence = false;
+  let paragraph: string[] = [];
+  for (const line of markdown.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      if (paragraph.length) break;
+      continue;
+    }
+    if (inFence) continue;
+    const text = line.replace(/^\s*>\s?/, "").trim();
+    const isProse =
+      text !== "" &&
+      !/^(#{1,6}\s|\||<|[-*+]\s|\d+[.)]\s|---|\*\*\*|!\[)/.test(text);
+    if (isProse) paragraph.push(text);
+    else if (paragraph.length) break;
+  }
+  if (paragraph.length === 0) return null;
+
+  const plain = paragraph
+    .join(" ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/(\*\*|__|\*|_|~~)(.+?)\1/g, "$2")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length <= max) return plain || null;
+  const cut = plain.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 80 ? cut.lastIndexOf(" ") : max).replace(/[\s,;:.—-]+$/, "")}…`;
+}

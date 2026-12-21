@@ -5,6 +5,7 @@ import { LuArrowLeft } from "react-icons/lu";
 import { getConfig } from "@/lib/config";
 import { getFolder, getLibraries, decodeParam, type Folder } from "@/lib/notes";
 import { writesEnabled } from "@/lib/writes/access";
+import { canonical, notePath } from "@/lib/site";
 import { UploadNotes, type UploadLibrary } from "@/components/notes/UploadNotes";
 import { accentVars } from "@/lib/accents";
 import { formatDate, studyTime } from "@/lib/format";
@@ -16,8 +17,23 @@ import { NoteReadState } from "@/components/progress/ProgressWidgets";
 type Params = { library: string; folder: string };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
-  const { folder } = await params;
-  return { title: decodeParam(folder) };
+  const { library, folder } = await params;
+  const name = decodeParam(folder);
+  const description = `Notes on ${name}, in learning order.`;
+  const path = notePath(decodeParam(library), name);
+  const cfg = getConfig();
+  return {
+    title: name,
+    description,
+    ...canonical(path),
+    openGraph: {
+      type: "website",
+      siteName: cfg.ok ? cfg.config.siteTitle : undefined,
+      title: name,
+      description,
+      url: path,
+    },
+  };
 }
 
 export default async function FolderPage({ params }: { params: Promise<Params> }) {
