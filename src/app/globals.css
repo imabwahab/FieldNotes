@@ -2550,3 +2550,121 @@ a.md-copy {
     justify-content: center;
   }
 }
+
+/* ----------------------------------------------------------------------------
+   Select — the app's dropdown (components/ui/Select.tsx, built on Radix).
+   The trigger matches the text inputs; the menu is a raised surface that
+   follows the theme instead of the operating system's native list.
+   -------------------------------------------------------------------------- */
+.select__trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  height: 2.6rem;
+  padding: 0 0.75rem 0 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.select__trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.select__trigger:focus-visible,
+.select__trigger[data-state="open"] {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.select__trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.select__trigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select__chevron {
+  display: grid;
+  color: var(--text-faint);
+  transition: transform 0.15s ease;
+}
+.select__trigger[data-state="open"] .select__chevron {
+  transform: rotate(180deg);
+}
+
+.select__content {
+  /* Above dialogs (the palette overlay sits at 50). */
+  z-index: 60;
+  width: var(--radix-select-trigger-width);
+  max-height: min(18rem, var(--radix-select-content-available-height));
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--card-highlight), 0 1px 2px rgba(0, 0, 0, 0.12), 0 18px 40px -16px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-sans);
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .select__content[data-state="open"] {
+    animation: select-in 0.14s ease-out;
+  }
+}
+@keyframes select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.select__viewport {
+  padding: 0.3rem;
+}
+.select__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.select__item[data-highlighted] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.select__item[data-state="checked"] {
+  font-weight: 600;
+}
+.select__item[data-disabled] {
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.select__check {
+  display: grid;
+  color: var(--accent);
+}
+
+/* Sonner toasts: a touch of the app's type and shadow. */
+.toast {
+  box-shadow: var(--card-highlight), 0 1px 2px rgba(0, 0, 0, 0.1), 0 16px 36px -18px rgba(0, 0, 0, 0.4) !important;
+}
+/* Confirm toasts (confirmAction) are warnings; their confirm button is the
+   destructive choice, so it reads as one. */
+[data-sonner-toast][data-type="warning"] [data-button]:not([data-cancel]) {
+  background: #e5484d;
+  color: #fff;
+}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LuCheck, LuCopy, LuTriangleAlert } from "react-icons/lu";
 import { copyText } from "@/lib/clipboard";
+import { notify } from "@/lib/notify";
 
 type State = "idle" | "busy" | "copied" | "error";
 
@@ -63,6 +64,7 @@ export function CopyNoteButton({ href }: { href: string }) {
     } catch {
       cached.current = null; // don't cache a failure
       settle("error");
+      notify.error("Couldn’t copy the note", { description: "Your browser blocked clipboard access, or the note didn’t load." });
     }
   };
 

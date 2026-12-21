@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { ProgressSync } from "@/components/progress/ProgressSync";
+import { Toaster } from "@/components/layout/Toaster";
 import { getConfig, defaultLibraryId } from "@/lib/config";
 import { isGated, siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <CommandPalette />
           <ProgressSync />
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

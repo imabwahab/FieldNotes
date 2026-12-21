@@ -5,6 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LuCheck, LuFileText, LuLoaderCircle, LuTriangleAlert, LuUpload, LuX } from "react-icons/lu";
 import { writeJson } from "@/lib/writes/client";
+import { notify } from "@/lib/notify";
+import dynamic from "next/dynamic";
+
+// The dropdown lives inside the dialog, so load it (and Radix) only when the
+// dialog opens instead of with every page that shows the Upload button.
+const Select = dynamic(() => import("@/components/ui/Select").then((m) => m.Select), {
+  ssr: false,
+  loading: () => <div className="select__trigger" aria-hidden="true" />,
+});
 
 export type UploadLibrary = { id: string; label: string; folders: string[] };
 
@@ -94,7 +103,7 @@ export function UploadNotes({
   const update = (key: string, patch: Partial<Item>) =>
     setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
 
-  async function uploadOne(item: Item, overwrite: boolean) {
+  async function uploadOne(item: Item, overwrite: boolean): Promise<Item["state"]> {
     update(item.key, { state: "uploading", message: undefined });
     const r = await writeJson("/api/notes", "POST", {
       library,
@@ -106,27 +115,45 @@ export function UploadNotes({
     if (r.ok) {
       changed.current = true;
       update(item.key, { state: "done", href: r.data.href, message: r.data.unchanged ? "Already up to date" : undefined });
-    } else if (r.data.exists) {
-      update(item.key, { state: "exists", message: "A note with this name already exists." });
-    } else {
-      update(item.key, { state: "error", message: r.data.error });
+      return "done";
     }
+    if (r.data.exists) {
+      update(item.key, { state: "exists", message: "A note with this name already exists." });
+      return "exists";
+    }
+    update(item.key, { state: "error", message: r.data.error });
+    return "error";
   }
 
   async function uploadAll() {
     setBusy(true);
     // One at a time: each upload is a commit, and parallel commits to the same
     // branch race each other.
+    let done = 0;
+    let failed = 0;
     for (const item of items) {
-      if (item.state === "ready") await uploadOne(item, false);
+      if (item.state !== "ready") continue;
+      if ((await uploadOne(item, false)) === "done") done += 1;
+      else failed += 1;
     }
     setBusy(false);
+    // Per-file detail stays in the list; the toast is the summary.
+    if (done > 0) {
+      notify.success(`Uploaded ${done} note${done === 1 ? "" : "s"} to ${targetFolder}`);
+    }
+    if (failed > 0) {
+      notify.error(`${failed} file${failed === 1 ? "" : "s"} didn’t upload`, {
+        description: "See the list for what went wrong.",
+      });
+    }
   }
 
   async function replace(item: Item) {
     setBusy(true);
-    await uploadOne(item, true);
+    const state = await uploadOne(item, true);
     setBusy(false);
+    if (state === "done") notify.success(`Replaced ${item.name}`);
+    else notify.error(`Couldn’t replace ${item.name}`);
   }
 
   const ready = items.filter((i) => i.state === "ready").length;
@@ -158,37 +185,34 @@ export function UploadNotes({
 
             <div className="upload__body">
               {libraries.length > 1 ? (
-                <label className="upload__field">
-                  <span>Library</span>
-                  <select
-                    className="auth__input"
+                <div className="upload__field">
+                  <label htmlFor={`${ids}-library`}>Library</label>
+                  <Select
+                    id={`${ids}-library`}
                     value={library}
                     disabled={busy}
-                    onChange={(e) => {
-                      setLibrary(e.target.value);
-                      setFolder(libraries.find((l) => l.id === e.target.value)?.folders[0] ?? NEW_TOPIC);
+                    options={libraries.map((l) => ({ value: l.id, label: l.label }))}
+                    onValueChange={(id) => {
+                      setLibrary(id);
+                      setFolder(libraries.find((l) => l.id === id)?.folders[0] ?? NEW_TOPIC);
                     }}
-                  >
-                    {libraries.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  />
+                </div>
               ) : null}
 
-              <label className="upload__field">
-                <span>Topic</span>
-                <select className="auth__input" value={folder} disabled={busy} onChange={(e) => setFolder(e.target.value)}>
-                  {folders.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                  <option value={NEW_TOPIC}>+ New topic…</option>
-                </select>
-              </label>
+              <div className="upload__field">
+                <label htmlFor={`${ids}-topic`}>Topic</label>
+                <Select
+                  id={`${ids}-topic`}
+                  value={folder}
+                  disabled={busy}
+                  options={[
+                    ...folders.map((f) => ({ value: f, label: f })),
+                    { value: NEW_TOPIC, label: "+ New topic…" },
+                  ]}
+                  onValueChange={setFolder}
+                />
+              </div>
               {folder === NEW_TOPIC ? (
                 <label className="upload__field">
                   <span>New topic name</span>

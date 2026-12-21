@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LuArrowLeft, LuEye, LuLoaderCircle, LuPencil, LuSave } from "react-icons/lu";
 import { NoteContent } from "@/components/notes/NoteContent";
 import { writeJson } from "@/lib/writes/client";
+import { confirmAction, notify } from "@/lib/notify";
 
 type Props = {
   library: string;
@@ -20,7 +21,6 @@ type Props = {
 type Status =
   | { kind: "idle" }
   | { kind: "saving" }
-  | { kind: "error"; message: string }
   | { kind: "conflict" };
 
 /**
@@ -65,6 +65,7 @@ export function NoteEditor({ library, folder, fileName, initialContent, initialS
         setSha(r.data.sha);
         setSaved(content);
         setStatus({ kind: "idle" });
+        notify.success("Saved", { description: `Committed ${fileName} to your notes repo.` });
         if (andClose) {
           leaving.current = true;
           router.push(noteHref);
@@ -72,7 +73,14 @@ export function NoteEditor({ library, folder, fileName, initialContent, initialS
         }
         return;
       }
-      setStatus(r.data.conflict ? { kind: "conflict" } : { kind: "error", message: r.data.error ?? "Save failed." });
+      if (r.data.conflict) {
+        // Explained inline under the toolbar, where the reload link lives.
+        setStatus({ kind: "conflict" });
+        notify.error("Save blocked: this note changed on GitHub");
+      } else {
+        setStatus({ kind: "idle" });
+        notify.error("Couldn’t save the note", { description: r.data.error ?? "Save failed." });
+      }
     },
     [content, dirty, fileName, folder, library, noteHref, router, sha, status.kind],
   );
@@ -104,8 +112,18 @@ export function NoteEditor({ library, folder, fileName, initialContent, initialS
     };
   }, [tab, content, preview?.for, library, folder, fileName]);
 
-  const cancel = () => {
-    if (dirty && !window.confirm("Discard your unsaved changes?")) return;
+  const cancel = async () => {
+    if (
+      dirty &&
+      !(await confirmAction({
+        title: "Discard your unsaved changes?",
+        description: "Your edits to this note haven’t been saved.",
+        confirmLabel: "Discard",
+        cancelLabel: "Keep editing",
+      }))
+    ) {
+      return;
+    }
     leaving.current = true;
     router.push(noteHref);
   };
@@ -113,7 +131,7 @@ export function NoteEditor({ library, folder, fileName, initialContent, initialS
   return (
     <div className="editor">
       <div className="note__back">
-        <button type="button" className="back-link back-link--button" onClick={cancel}>
+        <button type="button" className="back-link back-link--button" onClick={() => void cancel()}>
           <LuArrowLeft size={16} aria-hidden /> Back to note
         </button>
         <span className="editor__file" title={`${folder}/${fileName}`}>
@@ -154,11 +172,6 @@ export function NoteEditor({ library, folder, fileName, initialContent, initialS
         </div>
       </div>
 
-      {status.kind === "error" ? (
-        <p className="form-error" role="alert">
-          {status.message}
-        </p>
-      ) : null}
       {status.kind === "conflict" ? (
         <p className="form-error" role="alert">
           This note changed on GitHub after you opened it, so saving would overwrite that change. Copy your text, then{" "}
