@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { kvConfigured, kvGet, kvSet } from "@/lib/progress/kv";
+import { kvConfigured, readServerProgress, writeServerProgress } from "@/lib/progress/server";
 import { mergeProgressMaps, type ProgressMap } from "@/lib/progress/store";
 
 /**
@@ -14,26 +14,10 @@ import { mergeProgressMaps, type ProgressMap } from "@/lib/progress/store";
  */
 export const dynamic = "force-dynamic";
 
-/** One document per space; every device on the same deployment shares it. */
-function storageKey(): string {
-  const namespace = (process.env.PROGRESS_NAMESPACE ?? "").trim() || "default";
-  return `reader:progress:${namespace}`;
-}
-
-function readStored(raw: string | null): ProgressMap {
-  if (!raw) return {};
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === "object" ? (parsed as ProgressMap) : {};
-  } catch {
-    return {};
-  }
-}
-
 export async function GET() {
   if (!kvConfigured()) return NextResponse.json({ configured: false, progress: {} });
   try {
-    const progress = readStored(await kvGet(storageKey()));
+    const progress = await readServerProgress();
     return NextResponse.json({ configured: true, progress });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not read progress.";
@@ -52,10 +36,8 @@ export async function PUT(req: Request) {
   }
 
   try {
-    const key = storageKey();
-    const stored = readStored(await kvGet(key));
-    const merged = mergeProgressMaps(stored, incoming);
-    await kvSet(key, JSON.stringify(merged));
+    const merged = mergeProgressMaps(await readServerProgress(), incoming);
+    await writeServerProgress(merged);
     return NextResponse.json({ configured: true, progress: merged });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not save progress.";

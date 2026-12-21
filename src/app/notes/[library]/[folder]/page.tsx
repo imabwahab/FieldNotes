@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LuArrowLeft } from "react-icons/lu";
 import { getConfig } from "@/lib/config";
-import { getFolder, getLibraries, decodeParam, type Folder } from "@/lib/notes";
+import { getFolder, getLibraries, decodeParam, ROOT_FOLDER, type Folder } from "@/lib/notes";
 import { writesEnabled } from "@/lib/writes/access";
 import { canonical, notePath } from "@/lib/site";
 import { UploadNotes, type UploadLibrary } from "@/components/notes/UploadNotes";
+import { RenameTopic } from "@/components/notes/RenameTopic";
 import { accentVars } from "@/lib/accents";
 import { formatDate, studyTime } from "@/lib/format";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -86,7 +87,10 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
             <LuArrowLeft size={16} aria-hidden /> All topics
           </Link>
           {uploadLibraries ? (
-            <UploadNotes libraries={uploadLibraries} defaultLibrary={data.library} defaultFolder={data.name} />
+            <div className="note__tools">
+              {data.name !== ROOT_FOLDER ? <RenameTopic library={data.library} folder={data.name} /> : null}
+              <UploadNotes libraries={uploadLibraries} defaultLibrary={data.library} defaultFolder={data.name} />
+            </div>
           ) : null}
         </div>
 
