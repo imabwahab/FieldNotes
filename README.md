@@ -179,6 +179,43 @@ over). Because it becomes a public URL, set `SITE_PASSWORD` to lock it behind th
 login page, and set the Upstash vars so progress persists in production. Env changes
 take effect on the next deploy.
 
+**Search engines.** With `SITE_PASSWORD` set, the site is private: every page says
+`noindex` and `robots.txt` disallows everything. With the gate off, notes are
+indexable, with real descriptions (each note's first paragraph), Open Graph tags,
+Article structured data and a `/sitemap.xml`. Set `NEXT_PUBLIC_SITE_URL` to your
+public URL so canonical links and the sitemap use absolute addresses (on Vercel it
+falls back to the project's production URL).
+
+**Caching.** Topic and note pages are cached as HTML after their first visit and
+refreshed in the background every `REVALIDATE_SECONDS`, or right away when the push
+webhook fires, so markdown rendering and code highlighting don't run on every view.
+
+## Project layout
+
+```
+src/
+  app/                 routes, API handlers, robots.ts, sitemap.ts, globals.css
+  components/
+    layout/            header, logo, theme, loader, notices, Toaster
+    notes/             reading page, editor, upload dialog, topic grid, ToC
+    search/            ⌘K palette and its button
+    progress/          progress widgets and cross-device sync
+    auth/              login form, sign out
+    ui/                generic building blocks (Select)
+  lib/
+    notes/             the note model: types, parse, repo, loaders, search
+    github/            GitHub API client, App auth, webhook verification
+    progress/          progress store, sync, Upstash KV client
+    search/            client search-index loader, full-text matching
+    auth/              signed session cookies
+    writes/            who may write, and the browser-side write client
+    notify.ts          toasts and confirmations (Sonner)
+    site.ts            public URL, gate status, canonical helpers
+```
+
+Client components import note types from `@/lib/notes/types`, which carries no
+server code; server code imports from `@/lib/notes`.
+
 ## Design decisions
 
 | Area | Choice |

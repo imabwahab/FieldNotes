@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, SESSION_MAX_AGE, constantTimeEqual, createSessionToken } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_MAX_AGE, constantTimeEqual, createSessionToken } from "@/lib/auth/session";
 
 /** Failed sign-ins wait this long, which makes guessing slow without bothering a human. */
 const FAILURE_DELAY_MS = 700;

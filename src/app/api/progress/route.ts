@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { kvConfigured, kvGet, kvSet } from "@/lib/kv";
-import { mergeProgressMaps, type ProgressMap } from "@/lib/progress";
+import { kvConfigured, kvGet, kvSet } from "@/lib/progress/kv";
+import { mergeProgressMaps, type ProgressMap } from "@/lib/progress/store";
 
 /**
  * Durable reading progress, backed by Upstash Redis. The browser keeps its fast

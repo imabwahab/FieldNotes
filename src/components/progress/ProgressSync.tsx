@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { startProgressSync } from "@/lib/progress-sync";
+import { startProgressSync } from "@/lib/progress/sync";
 
 /**
  * Mounts the reading-progress sync (localStorage ⇄ /api/progress) for the whole

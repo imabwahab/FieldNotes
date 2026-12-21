@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
-import { writeJson } from "@/lib/write-client";
+import { writeJson } from "@/lib/writes/client";
+import { confirmAction, notify } from "@/lib/notify";
 
 /**
  * Edit / Delete for the note being read. Only rendered when writing is enabled
  * (signed in, GitHub App configured). Delete commits a removal to the repo, so
- * it asks first and names the file.
+ * it asks first (a confirm toast) and names the file.
  */
 export function NoteActions({
   library,
@@ -26,18 +27,22 @@ export function NoteActions({
   const [busy, setBusy] = useState(false);
 
   const onDelete = async () => {
-    if (!window.confirm(`Delete “${fileName}” from ${folder}?\n\nThis commits the deletion to your notes repo. You can still recover it from git history.`)) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: `Delete “${fileName}” from ${folder}?`,
+      description: "This commits the deletion to your notes repo. You can still recover it from git history.",
+      confirmLabel: "Delete",
+    });
+    if (!ok) return;
     setBusy(true);
     const r = await writeJson("/api/notes", "DELETE", { library, folder, fileName });
     if (r.ok && r.data.href) {
+      notify.success(`Deleted “${fileName}”`);
       router.push(r.data.href);
       router.refresh();
       return;
     }
     setBusy(false);
-    window.alert(r.data.error ?? "Couldn’t delete the note.");
+    notify.error("Couldn’t delete the note", { description: r.data.error });
   };
 
   return (

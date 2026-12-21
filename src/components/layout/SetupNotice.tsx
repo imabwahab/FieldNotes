@@ -1,4 +1,4 @@
-import { SiteHeader } from "./SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 
 /**
  * Shown when the app hasn't been pointed at a repo yet. Rather than crashing on

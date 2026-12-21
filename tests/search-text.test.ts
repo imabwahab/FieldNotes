@@ -1,6 +1,6 @@
 import GithubSlugger from "github-slugger";
 import { describe, expect, it } from "vitest";
-import { matchNote, queryTerms } from "@/lib/search-text";
+import { matchNote, queryTerms } from "@/lib/search/text";
 
 const body = `Intro paragraph about caching.
 

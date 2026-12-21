@@ -4,20 +4,47 @@ import { notFound } from "next/navigation";
 import { LuArrowLeft } from "react-icons/lu";
 import { getConfig } from "@/lib/config";
 import { getFolder, getLibraries, decodeParam, type Folder } from "@/lib/notes";
-import { writesEnabled } from "@/lib/write-auth";
-import { UploadNotes, type UploadLibrary } from "@/components/UploadNotes";
+import { writesEnabled } from "@/lib/writes/access";
+import { canonical, notePath } from "@/lib/site";
+import { UploadNotes, type UploadLibrary } from "@/components/notes/UploadNotes";
 import { accentVars } from "@/lib/accents";
-import { formatDate } from "@/lib/format";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SetupNotice } from "@/components/SetupNotice";
-import { LoadError } from "@/components/LoadError";
-import { NoteReadState } from "@/components/progress-widgets";
+import { formatDate, studyTime } from "@/lib/format";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SetupNotice } from "@/components/layout/SetupNotice";
+import { LoadError } from "@/components/layout/LoadError";
+import { NoteReadState } from "@/components/progress/ProgressWidgets";
 
 type Params = { library: string; folder: string };
 
+/**
+ * No pages are built ahead of time, but returning a list (even an empty one)
+ * makes this route cacheable: the first visit renders it, later visits get the
+ * cached HTML until the GitHub data's revalidate window passes or a push
+ * webhook clears it. Rendering markdown and highlighting code on every request
+ * is what made pages slow.
+ */
+export async function generateStaticParams(): Promise<Params[]> {
+  return [];
+}
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
-  const { folder } = await params;
-  return { title: decodeParam(folder) };
+  const { library, folder } = await params;
+  const name = decodeParam(folder);
+  const description = `Notes on ${name}, in learning order.`;
+  const path = notePath(decodeParam(library), name);
+  const cfg = getConfig();
+  return {
+    title: name,
+    description,
+    ...canonical(path),
+    openGraph: {
+      type: "website",
+      siteName: cfg.ok ? cfg.config.siteTitle : undefined,
+      title: name,
+      description,
+      url: path,
+    },
+  };
 }
 
 export default async function FolderPage({ params }: { params: Promise<Params> }) {
@@ -48,6 +75,7 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
 
   // The library eyebrow only earns its place when there's more than one.
   const showLibrary = cfg.config.sources.length > 1;
+  const totalMinutes = data.notes.reduce((sum, note) => sum + note.minutes, 0);
 
   return (
     <>
@@ -55,7 +83,7 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
       <main id="content" className="page page--folder" style={accentVars(data.name)}>
         <div className="note__back">
           <Link href="/" className="back-link" prefetch={false}>
-            <LuArrowLeft size={16} aria-hidden /> Archive
+            <LuArrowLeft size={16} aria-hidden /> All topics
           </Link>
           {uploadLibraries ? (
             <UploadNotes libraries={uploadLibraries} defaultLibrary={data.library} defaultFolder={data.name} />
@@ -70,10 +98,10 @@ export default async function FolderPage({ params }: { params: Promise<Params> }
           <div className="folder-head__titles">
             {showLibrary ? <span className="folder-head__library">{data.libraryLabel}</span> : null}
             <h1 className="folder-head__title">{data.name}</h1>
+            <span className="folder-head__count">
+              {data.notes.length} {data.notes.length === 1 ? "note" : "notes"} · {studyTime(totalMinutes)}
+            </span>
           </div>
-          <span className="folder-head__count">
-            {data.notes.length} {data.notes.length === 1 ? "note" : "notes"}
-          </span>
         </header>
 
         <ul className="note-list">

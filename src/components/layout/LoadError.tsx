@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LuArrowLeft } from "react-icons/lu";
-import { GitHubError } from "@/lib/github";
-import { SiteHeader } from "./SiteHeader";
+import { GitHubError } from "@/lib/github/api";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 
 /**
  * The "couldn't reach GitHub" page, in full chrome.
@@ -31,7 +31,7 @@ export function LoadError({ title, error }: { title: string; error: unknown }) {
           </p>
           <p>
             <Link href="/" className="back-link" prefetch={false}>
-              <LuArrowLeft size={16} aria-hidden /> Back to the archive
+              <LuArrowLeft size={16} aria-hidden /> Back to all topics
             </Link>
           </p>
         </div>

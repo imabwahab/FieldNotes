@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LuArrowLeft } from "react-icons/lu";
-import { SiteHeader } from "@/components/SiteHeader";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getConfig } from "@/lib/config";
 
 export default function NotFound() {
@@ -15,7 +15,7 @@ export default function NotFound() {
           <p className="notice__lead">This note isn&rsquo;t on the shelf — it may have been moved or renamed.</p>
           <p>
             <Link href="/" className="back-link" prefetch={false}>
-              <LuArrowLeft size={16} aria-hidden /> Back to the archive
+              <LuArrowLeft size={16} aria-hidden /> Back to all topics
             </Link>
           </p>
         </div>

@@ -10,8 +10,8 @@
  */
 
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "./auth";
-import type { Config } from "./config";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
+import type { Config } from "@/lib/config";
 
 function sitePassword(): string {
   return (process.env.SITE_PASSWORD ?? "").trim();

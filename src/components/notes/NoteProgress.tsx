@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LuCheck, LuCircleCheckBig, LuCornerRightDown, LuX } from "react-icons/lu";
-import { getEntry, saveEntry, setDone, subscribeProgress } from "@/lib/progress";
+import { getEntry, saveEntry, setDone, subscribeProgress } from "@/lib/progress/store";
 
 export type NoteRef = { library: string; folder: string; slug: string; title: string; minutes: number };
 

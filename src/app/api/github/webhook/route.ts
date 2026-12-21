@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getConfig } from "@/lib/config";
-import { refreshGitHubCache } from "@/lib/github";
-import { pushAffectsSources, verifyWebhookSignature } from "@/lib/webhook";
+import { refreshGitHubCache } from "@/lib/github/api";
+import { pushAffectsSources, verifyWebhookSignature } from "@/lib/github/webhook";
 
 /**
  * GitHub calls this on every push to a repo the GitHub App is installed on.

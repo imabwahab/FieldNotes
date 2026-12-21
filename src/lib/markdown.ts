@@ -14,7 +14,7 @@
  */
 
 import { unified, type Plugin, type Processor } from "unified";
-import { ROOT_FOLDER } from "./repo-paths";
+import { ROOT_FOLDER } from "@/lib/repo-paths";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkRehype from "remark-rehype";

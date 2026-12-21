@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ThemeToggle } from "./ThemeToggle";
-import { SearchButton } from "./SearchButton";
-import { SignOutButton } from "./SignOutButton";
-import { Logo } from "./Logo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { SearchButton } from "@/components/search/SearchButton";
+import { SignOutButton } from "@/components/auth/SignOutButton";
+import { Logo } from "@/components/layout/Logo";
+import { isGated } from "@/lib/site";
 
 /**
  * The single, quiet piece of chrome shared across every page: the brand lockup
@@ -14,7 +15,7 @@ import { Logo } from "./Logo";
  */
 export function SiteHeader({ title, width = "narrow" }: { title: string; width?: "wide" | "narrow" }) {
   // Only offer sign-out when there's a session to end (SITE_PASSWORD set).
-  const gated = Boolean((process.env.SITE_PASSWORD ?? "").trim());
+  const gated = isGated();
   return (
     <header className="site-header">
       <div className={`site-header__inner ${width === "wide" ? "is-wide" : "is-narrow"}`}>

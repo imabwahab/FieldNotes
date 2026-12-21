@@ -3,21 +3,33 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
 import { getConfig, sourceById } from "@/lib/config";
-import { getNote, getNoteNeighbors, type LoadedNote, type NoteLink } from "@/lib/notes";
+import { getNote, getNoteNeighbors, noteExcerpt, type LoadedNote, type NoteLink } from "@/lib/notes";
+import { canonical, notePath } from "@/lib/site";
 import { renderMarkdown } from "@/lib/markdown";
 import { accentVars } from "@/lib/accents";
 import { formatDate } from "@/lib/format";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SetupNotice } from "@/components/SetupNotice";
-import { LoadError } from "@/components/LoadError";
-import { NoteContent } from "@/components/NoteContent";
-import { CopyNoteButton } from "@/components/CopyNoteButton";
-import { Toc, TocInline } from "@/components/Toc";
-import { NoteProgress, MarkDoneButton } from "@/components/NoteProgress";
-import { NoteActions } from "@/components/NoteActions";
-import { writesEnabled } from "@/lib/write-auth";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SetupNotice } from "@/components/layout/SetupNotice";
+import { LoadError } from "@/components/layout/LoadError";
+import { NoteContent } from "@/components/notes/NoteContent";
+import { CopyNoteButton } from "@/components/notes/CopyNoteButton";
+import { Toc, TocInline } from "@/components/notes/Toc";
+import { NoteProgress, MarkDoneButton } from "@/components/notes/NoteProgress";
+import { NoteActions } from "@/components/notes/NoteActions";
+import { writesEnabled } from "@/lib/writes/access";
 
 type Params = { library: string; folder: string; note: string };
+
+/**
+ * No pages are built ahead of time, but returning a list (even an empty one)
+ * makes this route cacheable: the first visit renders it, later visits get the
+ * cached HTML until the GitHub data's revalidate window passes or a push
+ * webhook clears it. Rendering markdown and highlighting code on every request
+ * is what made pages slow.
+ */
+export async function generateStaticParams(): Promise<Params[]> {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -29,7 +41,26 @@ export async function generateMetadata({
   const { library, folder, note } = await params;
   try {
     const loaded = await getNote(library, folder, note);
-    if (loaded) return { title: loaded.meta.title, description: `${loaded.meta.folder} · note` };
+    if (loaded) {
+      const { title, folder: topic } = loaded.meta;
+      const description = noteExcerpt(loaded.markdown) ?? `${title}: notes on ${topic}.`;
+      const path = notePath(loaded.meta.library, topic, loaded.meta.slug);
+      return {
+        title,
+        description,
+        ...canonical(path),
+        openGraph: {
+          type: "article",
+          siteName: cfg.config.siteTitle,
+          title,
+          description,
+          url: path,
+          section: topic,
+          ...(loaded.date ? { publishedTime: loaded.date } : {}),
+        },
+        twitter: { card: "summary", title, description },
+      };
+    }
   } catch {
     /* fall through to default */
   }
@@ -96,8 +127,24 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
     minutes: loaded.meta.minutes,
   };
 
+  // Article structured data, so search results can show the topic and date.
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: loaded.meta.title,
+    articleSection: loaded.meta.folder,
+    timeRequired: `PT${loaded.meta.minutes}M`,
+    ...(loaded.date ? { datePublished: loaded.date } : {}),
+    description: noteExcerpt(loaded.markdown) ?? undefined,
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        // "<" is escaped so note text can never close the script tag.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
       <SiteHeader title={cfg.config.siteTitle} />
       <main id="content" className="page page--note" style={accentVars(loaded.meta.folder)}>
         <NoteProgress note={noteRef} />
@@ -130,7 +177,9 @@ export default async function NotePage({ params }: { params: Promise<Params> }) 
                     <span className="note__sep" aria-hidden="true">
                       ·
                     </span>
-                    <time className="note__date">{date}</time>
+                    <time className="note__date" dateTime={loaded.date ?? undefined}>
+                      {date}
+                    </time>
                   </>
                 ) : null}
                 <span className="note__minutes">{loaded.meta.minutes} min read</span>
