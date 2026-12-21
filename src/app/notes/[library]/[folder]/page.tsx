@@ -16,6 +16,17 @@ import { NoteReadState } from "@/components/progress/ProgressWidgets";
 
 type Params = { library: string; folder: string };
 
+/**
+ * No pages are built ahead of time, but returning a list (even an empty one)
+ * makes this route cacheable: the first visit renders it, later visits get the
+ * cached HTML until the GitHub data's revalidate window passes or a push
+ * webhook clears it. Rendering markdown and highlighting code on every request
+ * is what made pages slow.
+ */
+export async function generateStaticParams(): Promise<Params[]> {
+  return [];
+}
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { library, folder } = await params;
   const name = decodeParam(folder);

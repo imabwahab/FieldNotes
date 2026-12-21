@@ -186,6 +186,10 @@ Article structured data and a `/sitemap.xml`. Set `NEXT_PUBLIC_SITE_URL` to your
 public URL so canonical links and the sitemap use absolute addresses (on Vercel it
 falls back to the project's production URL).
 
+**Caching.** Topic and note pages are cached as HTML after their first visit and
+refreshed in the background every `REVALIDATE_SECONDS`, or right away when the push
+webhook fires, so markdown rendering and code highlighting don't run on every view.
+
 ## Design decisions
 
 | Area | Choice |

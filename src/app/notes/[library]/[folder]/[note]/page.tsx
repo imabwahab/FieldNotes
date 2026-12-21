@@ -20,6 +20,17 @@ import { writesEnabled } from "@/lib/writes/access";
 
 type Params = { library: string; folder: string; note: string };
 
+/**
+ * No pages are built ahead of time, but returning a list (even an empty one)
+ * makes this route cacheable: the first visit renders it, later visits get the
+ * cached HTML until the GitHub data's revalidate window passes or a push
+ * webhook clears it. Rendering markdown and highlighting code on every request
+ * is what made pages slow.
+ */
+export async function generateStaticParams(): Promise<Params[]> {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: {
